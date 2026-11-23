@@ -101,7 +101,7 @@ details textarea{width:100%;min-height:220px;margin-top:8px;font-size:14px;line-
 .kinds button[aria-pressed=true]{background:var(--y);box-shadow:inset -3px -3px 0 #0003,0 0 0 4px #17222b}
 .kinds img{width:60px;height:66px}
 .msg{min-height:24px;color:#8a1d16;font-weight:700}
-.pad{display:grid;grid-template-rows:auto auto auto auto auto;align-content:start;min-height:100dvh;gap:12px;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.pad{display:grid;grid-template-rows:auto auto auto auto;align-content:start;min-height:100dvh;gap:12px;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
 .me{display:flex;align-items:center;gap:10px;font-weight:700}
 .me img{width:30px;height:33px}
 .me .sc{margin-left:auto;background:var(--board);color:#fff;padding:4px 12px}
@@ -114,8 +114,6 @@ details textarea{width:100%;min-height:220px;margin-top:8px;font-size:14px;line-
 .mini{aspect-ratio:1000/600;width:100%}
 .mini canvas{touch-action:none;cursor:pointer}
 .hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#17222bd9;color:#fff;font-size:13px;padding:4px 10px;pointer-events:none;white-space:nowrap}
-.quick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;padding:3px}
-.quick button{min-height:76px;color:#fff;font:22px var(--big)}
 .status{font:18px/1.3 var(--big);text-align:center;background:var(--paper);padding:12px;box-shadow:0 0 0 3px #17222b}
 .status.ok{background:#d4f5e4;color:#0d5b3a}.status.no{background:#ffe0dc;color:#8a1d16}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111d;color:#fff;padding:10px 18px;font-weight:700;z-index:9;pointer-events:none}
@@ -205,7 +203,6 @@ details textarea{width:100%;min-height:220px;margin-top:8px;font-size:14px;line-
     <div class="me"><img class="spr" id="meImg" alt=""><span id="meName"></span><button class="btn-main hide" id="cheerBtn" style="min-height:36px;margin-left:auto">응원하기!</button><span class="sc" id="meScore">0점</span></div>
     <div class="pq"><span class="tm" id="ptm"></span><div class="t" id="pqt">선생님이 시작할 때까지 기다려요</div><div class="c" id="pqc"></div></div>
     <div class="mini"><canvas id="minic"></canvas><div class="hint" id="hint">가고 싶은 곳을 터치하세요</div></div>
-    <div class="quick" id="quick"></div>
     <div class="status" id="pstat">가고 싶은 곳을 터치해 보세요</div>
   </div>
 </section>
@@ -692,7 +689,6 @@ function renderPlay(){
   if(d.ph!==P.lastPh){if(d.ph==='reveal'&&me.last){try{navigator.vibrate&&navigator.vibrate(me.last==='ok'?60:[80,60,80])}catch(e){}}P.lastPh=d.ph;}
   const s=$('#pstat');if(s.textContent!==txt)s.textContent=txt;if(s.className!==cls)s.className=cls;
   $('#cheerBtn').classList.toggle('hide',me.alive||d.ph==='lobby');
-  renderQuick(d,me.alive);
 }
 function psend(o){if(P.cli&&P.cli.connected)try{P.cli.publish(P.T+'/up',JSON.stringify({...o,id:P.myId,tk:P.tok}))}catch(e){}}
 function setupPad(){
@@ -702,7 +698,6 @@ function setupPad(){
   cv.addEventListener('pointerdown',e=>{down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}const w=toWorld(e);go(w.x,w.y);});
   cv.addEventListener('pointermove',e=>{if(!down)return;const n=performance.now();if(n-lastDrag<90)return;lastDrag=n;const w=toWorld(e);go(w.x,w.y);});
   const up=()=>{down=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  $('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||!P.st||!P.st.q)return;const z=zones(P.st.q.type).find(z=>z.k===b.dataset.z);if(z)go(z.x+40+Math.random()*(z.w-80),z.y+50+Math.random()*(z.h-100));});
   $('#cheerBtn').onclick=()=>psend({t:'cheer'});
   setInterval(()=>{if(P.tgt&&Date.now()-P.lastGo>600){P.lastGo=Date.now();psend({t:'go',x:P.tgt.x|0,y:P.tgt.y|0});}},200);
   setInterval(()=>{if(Date.now()-P.lastState>5000){const s=$('#pstat');s.className='status no';s.textContent='선생님 화면과 연결이 끊겼어요. 잠시 기다리거나 새로고침해 주세요.';}},1000);
@@ -729,11 +724,6 @@ function predict(dt){
     if(d<6)P.tgt=null;else{const sp=Math.min(d,SPEED*dt);m.x+=dx/d*sp;m.y+=dy/d*sp;m.walk=true;}
     if(err>90){m.x+=(r[1]-m.x)*.1;m.y+=(r[2]-m.y)*.1;}
   }else{const k=canMove()?.08:.3;m.x+=(r[1]-m.x)*k;m.y+=(r[2]-m.y)*k;m.walk=err>8&&!canMove();}
-}
-function renderQuick(d,alive){
-  const key=(d.q&&d.ph!=='lobby'&&d.ph!=='end'&&alive)?d.q.type:'';
-  if(key===P.quickKey)return;P.quickKey=key;
-  $('#quick').innerHTML=key?zones(key).map((z,i)=>`<button type="button" data-z="${z.k}" style="background:${z.c}">${key==='ox'?z.k+' 칸으로':MARK[i]}</button>`).join(''):'';
 }
 function drawMini(g,cv){
   worldTransform(g,cv);
