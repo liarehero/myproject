@@ -12,4 +12,4 @@
 2. 전광판 주소: `https://liarehero.github.io/myproject/ox-quiz/`
 3. '선생님: 전광판 열기' → 학생들이 QR 찍고 입장 → 게임 시작
 
-통신은 PeerJS(WebRTC)로 폰과 전광판을 직접 연결합니다. 학교 와이파이가 막으면 일부 학생이 접속하지 못할 수 있으니 수업 전 2~3대로 시험해 보세요.
+통신은 공개 MQTT 중계 서버 4곳(EMQX, HiveMQ, Mosquitto, shiftr.io)을 동시에 사용합니다. 학교 방화벽이 모두 막으면 접속이 안 될 수 있으니 수업 전 2~3대로 시험해 보세요.
