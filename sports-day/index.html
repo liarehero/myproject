@@ -194,7 +194,11 @@ body[data-team="0"] .pad{color:var(--blue)} body[data-team="1"] .pad{color:var(-
 #pump{background:#fff!important;color:var(--ink)!important;box-shadow:0 6px 0 rgba(0,0,0,.25)!important}
 #pBody.sledmode{padding:0;justify-content:space-between;overflow:hidden}
 #pBody.rgmode{padding:0;justify-content:space-between;overflow:hidden}
-#rgCv{position:absolute;inset:0;width:100%;height:calc(100% - 104px);display:block}
+#pBody.rgmode{justify-content:flex-start;gap:0}
+.rv-box{position:relative;width:100%;height:42%;flex:none;overflow:hidden;background:#0a0630}
+#rvCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rv-box .sv-top{position:absolute;top:0;left:0;right:0}
+#rgCv{position:relative;flex:1;width:100%;min-height:0;display:block}
 .rg-keys{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;padding:10px 10px 14px;background:rgba(14,20,64,.6)}
 .rg-keys button{height:80px;border-radius:14px;font-size:36px;font-weight:900;background:rgba(255,255,255,.1);border:3px solid var(--c);color:var(--c);touch-action:manipulation}
 .rg-keys button.on{background:var(--c);color:#0E1440}
@@ -1080,7 +1084,7 @@ function onMsg(m){
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 /* ----- 폰: 리듬 런 ----- */
 const RG={chart:null,seed:null,t0:0,st:[],combo:0,score:0,jt:'',jc:0,jAt:0,cv:null,flash:[0,0,0,0],next:0};
-function rgSetup(seed){if(RG.seed===seed&&RG.chart)return;RG.seed=seed;RG.chart=makeChart(seed);RG.st=new Array(RG.chart.length).fill(-1);RG.combo=0;RG.score=0;RG.next=0;RG.jt=''}
+function rgSetup(seed){if(RG.seed===seed&&RG.chart)return;RG.seed=seed;RG.chart=makeChart(seed);RG.st=new Array(RG.chart.length).fill(-1);RG.combo=0;RG.score=0;RG.next=0;RG.jt='';try{rvBuild()}catch(e){console.error(e);RV.ready=false}}
 function rgNow(){return RG.t0?(performance.now()-RG.t0)/1000:-9}
 function rgPress(k){
   if(P.st.ev!=='rhythm'||P.st.phase!=='play'||!RG.chart)return;RG.flash[k]=performance.now();
@@ -1089,17 +1093,60 @@ function rgPress(k){
   if(best<0||bd>.2){clickSnd(220);return}
   const j=bd<=.09?2:1;rgMark(best,j);clickSnd(j===2?880:660);vib(15);
 }
-function rgMark(i,j){RG.st[i]=j;if(j>0){RG.combo++;RG.score+=j===2?100:60}else RG.combo=0;RG.jt=['MISS','GOOD','PERFECT'][j];RG.jc=j;RG.jAt=performance.now();
+function rgMark(i,j){RG.st[i]=j;RV.act={k:RG.chart[i].k,j,T:.5,i};RV.force=1;if(j>0){RG.combo++;RG.score+=j===2?100:60}else RG.combo=0;RG.jt=['MISS','GOOD','PERFECT'][j];RG.jc=j;RG.jAt=performance.now();
   try{P.conn&&P.conn.open&&P.conn.send({t:'in',k:'beat',n:i,j})}catch(e){}}
 function clickSnd(f){const c=P.ac;if(!c)return;try{if(c.state==='suspended')c.resume();const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.08);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.1)}catch(e){}}
 function arrowPath(g,x,y,s,k){g.save();g.translate(x,y);g.rotate([Math.PI/2,0,Math.PI,-Math.PI/2][k]);g.beginPath();
   g.moveTo(0,s*.5);g.lineTo(-s*.5,0);g.lineTo(-s*.2,0);g.lineTo(-s*.2,-s*.5);g.lineTo(s*.2,-s*.5);g.lineTo(s*.2,0);g.lineTo(s*.5,0);g.closePath();g.restore()}
+/* 폰: 리듬 런 - 내 캐릭터만 달리는 3D 화면 */
+const RV={r:null,cv:null,sc:null,cam:null,me:null,obs:new Map(),mk:[],ready:false,act:null,last:0};
+function rvBuild(){
+  if(!window.THREE)return;if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;makeGeo();
+  if(!RV.r){RV.cv=document.createElement('canvas');RV.cv.id='rvCanvas';RV.r=new THREE.WebGLRenderer({canvas:RV.cv,antialias:true,powerPreference:'high-performance'});
+    RV.r.setPixelRatio(Math.min(devicePixelRatio||1,1.5));RV.r.outputEncoding=THREE.sRGBEncoding;RV.r.toneMapping=THREE.ACESFilmicToneMapping;RV.cam=new THREE.PerspectiveCamera(50,1,.1,200)}
+  const sc=new THREE.Scene();sc.background=new THREE.Color('#0a0630');sc.fog=new THREE.Fog('#140a4a',18,60);
+  sc.add(new THREE.HemisphereLight(0xdfe6ff,0x3a2a8a,1.15));const d=new THREE.DirectionalLight(0xffffff,1);d.position.set(-6,14,8);sc.add(d);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(200,200),matFor('#1d1275',{roughness:.85}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+  const gr=new THREE.GridHelper(200,80,0x3ef2d0,0x7a5cff);gr.material.transparent=true;gr.material.opacity=.3;gr.position.y=.01;sc.add(gr);
+  const tr=new THREE.Mesh(T3.geo.box,matFor('#2b1f96',{roughness:.7}));tr.scale.set(120,.12,3.2);tr.position.set(40,.06,0);sc.add(tr);
+  [-1.6,1.6].forEach(z=>{const l=new THREE.Mesh(T3.geo.box,basic('#3ef2d0'));l.scale.set(120,.03,.08);l.position.set(40,.14,z);sc.add(l)});
+  const hit=new THREE.Mesh(T3.geo.box,basic('#FFC93C'));hit.scale.set(.2,.04,3.2);hit.position.set(0,.15,0);sc.add(hit);
+  RV.mk=[];for(let i=0;i<20;i++){const m=new THREE.Mesh(T3.geo.box,basic('#ffffff',{transparent:true,opacity:.3}));m.scale.set(1,.03,3.2);m.position.y=.14;sc.add(m);RV.mk.push(m)}
+  // 관중석 띠
+  const band=new THREE.Mesh(new THREE.BoxGeometry(140,5,.5),new THREE.MeshBasicMaterial({color:'#ff2fa0'}));band.position.set(30,2.5,-14);sc.add(band);
+  const me=makeBuddy({id:'me',color:P.st.color||'#ffd93d',team:P.st.team||0,name:P.st.name||'나'});me.rotation.y=Math.PI/2;
+  if(me.userData.tag)me.userData.tag.visible=false;const t=makeLabel('나',{size:.55,bg:'#FFC93C',color:'#0E1440'});t.position.y=2.9;me.add(t);sc.add(me);
+  RV.sc=sc;RV.me=me;RV.obs=new Map();RV.act=null;RV.ready=true;
+}
+function rvAttach(box){if(!RV.ready||!RV.cv||!box)return;box.prepend(RV.cv);rvResize()}
+function rvResize(){const p=RV.cv&&RV.cv.parentNode;if(!p)return;const w=p.clientWidth,h=p.clientHeight;if(!w||!h)return;RV.r.setSize(w,h,false);RV.cam.aspect=w/h;RV.cam.updateProjectionMatrix();RV.sz=w+'x'+h}
+function rvFrame(){
+  const now=performance.now(),dt=Math.min(.05,(now-(RV.last||now))/1000);RV.last=now;
+  if(!RV.ready||!RV.cv||!RV.cv.isConnected||!RG.chart)return;
+  const p=RV.cv.parentNode;if(p.clientWidth+'x'+p.clientHeight!==RV.sz)rvResize();
+  const play=P.st.phase==='play',t=play?rgNow():-1.3,V=7,ch=RG.chart,me=RV.me,u=me.userData;
+  RV.mk.forEach((m,i)=>{m.position.x=((i*3-Math.max(t,0)*V)%60+60)%60-10});
+  const seen=new Set();
+  for(let i=Math.max(0,RG.next-4);i<ch.length;i++){const n=ch[i],x=(n.t-t)*V;if(x>30)break;if(x<-6)continue;seen.add(i);
+    let o=RV.obs.get(i);if(!o){o=makeObstacle(n.k);RV.sc.add(o);RV.obs.set(i,o)}
+    o.position.set(x,0,0);const st=RG.st[i];o.visible=!(st>0&&(n.k===0||n.k===3));if(st===0&&(n.k===0||n.k===3))o.rotation.z=-.9}
+  RV.obs.forEach((o,i)=>{if(!seen.has(i)){RV.sc.remove(o);RV.obs.delete(i)}});
+  u.lean.scale.y=1;u.lean.rotation.x=0;const a=RV.act;
+  if(a&&a.T>0){a.T-=dt;if(RV.force){u.force=true;RV.force=0}
+    if(a.j===0)pose(me,'no',0);else if(a.k===2)pose(me,'jump',0);
+    else if(a.k===1){pose(me,'run',0,1.4);const q=Math.sin(Math.PI*clamp(1-a.T/.5,0,1));u.lean.scale.y=1-.45*q;u.lean.rotation.x=.5*q}
+    else pose(me,'punch',0)}
+  else pose(me,play?'run':'idle',0,1.25);
+  if(u.mixer)u.mixer.update(dt);
+  RV.cam.position.set(-5.2,3.4,6.8);RV.cam.lookAt(4,1,0);
+  RV.r.render(RV.sc,RV.cam);
+}
 function renderRhythmPhone(s,b){
   b.classList.add('rgmode');
-  b.innerHTML=`<div class="sv-top"><div class="rank" id="lvRank">${s.phase==='play'?'-':s.phase==='countdown'?s.cd:'준비'}</div><div class="pbar"><div id="lvBar"></div></div><p id="lvTime"></p></div>
+  b.innerHTML=`<div class="rv-box" id="rvBox"><div class="sv-top"><div class="rank" id="lvRank">${s.phase==='play'?'-':s.phase==='countdown'?s.cd:'준비'}</div><div class="pbar"><div id="lvBar"></div></div><p id="lvTime"></p></div></div>
     <canvas id="rgCv"></canvas>${s.phase==='intro'?`<div class="sv-mid"><h2>리듬 런</h2><p>화살표가 노란 선에 닿는 순간<br>아래 같은 화살표를 누르세요!</p></div>`:''}
     <div class="rg-keys">${['←','↓','↑','→'].map((a,i)=>`<button data-k="${i}" style="--c:${ARROW_COL[i]}" aria-label="${a}">${a}</button>`).join('')}</div>`;
-  RG.cv=$('#rgCv');
+  RG.cv=$('#rgCv');rvAttach($('#rvBox'));
   b.querySelectorAll('.rg-keys button').forEach(el=>{const k=+el.dataset.k;const on=ev=>{ev.preventDefault();rgPress(k);el.classList.add('on');setTimeout(()=>el.classList.remove('on'),90)};
     el.addEventListener('touchstart',on,{passive:false});el.addEventListener('mousedown',on)});
   if(s.phase==='play')updateLive();
@@ -1109,7 +1156,7 @@ function rgFrame(){
   const cv=RG.cv;if(!cv||!cv.isConnected||!RG.chart)return;
   const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  const lw=Math.min(w/4,110),x0=(w-lw*4)/2,hy=h-26,sp=(hy+40)/1.6,t=P.st.phase==='play'?rgNow():-1.6,now=performance.now();
+  const lw=Math.min(w/4,110),x0=(w-lw*4)/2,hy=h-26,sp=(hy+40)/1.3,t=P.st.phase==='play'?rgNow():-1.6,now=performance.now();
   g.fillStyle='rgba(14,20,64,.55)';g.fillRect(x0,0,lw*4,h);
   for(let i=0;i<4;i++){const fl=Math.max(0,1-(now-RG.flash[i])/180);if(fl>0){g.fillStyle=`rgba(255,255,255,${.18*fl})`;g.fillRect(x0+i*lw,0,lw,h)}
     g.strokeStyle='rgba(255,255,255,.12)';g.beginPath();g.moveTo(x0+i*lw,0);g.lineTo(x0+i*lw,h);g.stroke();
@@ -1251,7 +1298,7 @@ function onOrient(e){
 }
 // 마이크 측정 + 전송 루프
 function micLoop(){
-  pvFrame();rgFrame();
+  pvFrame();rgFrame();rvFrame();
   if(P.an&&P.st.phase==='play'&&inputType()==='blow'){
     P.an.getFloatTimeDomainData(P.buf);let s=0;for(let i=0;i<P.buf.length;i++)s+=P.buf[i]*P.buf[i];const rms=Math.sqrt(s/P.buf.length);
     P.lvl+=(rms-P.lvl)*.4;const pw=Math.max(0,P.lvl-.045);P.air+=Math.min(pw*1.6,.5);
