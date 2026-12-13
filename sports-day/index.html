@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#121A4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>우리반 폰 운동회</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.0.0/index.css">
@@ -171,11 +174,11 @@ body[data-team="1"] #player{background:var(--red)}
 .pbar{width:100%;max-width:420px;height:16px;background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden}
 .pbar>div{height:100%;width:0;background:#fff;border-radius:99px;transition:width .2s}
 .rank{font-family:var(--display);font-size:34px}
-.pad{width:min(74vw,310px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-size:44px;background:#fff;color:var(--ink);box-shadow:0 10px 0 rgba(0,0,0,.25);transition:transform .06s}
+.pad{width:min(74vw,310px,62cqmin);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-size:44px;background:#fff;color:var(--ink);box-shadow:0 10px 0 rgba(0,0,0,.25);transition:transform .06s}
 body[data-team="0"] .pad{color:var(--blue)} body[data-team="1"] .pad{color:var(--red)}
 .pad small{font-family:Pretendard;font-size:15px;font-weight:700;color:#5a6190;margin-top:8px}
 .pad.hit{transform:scale(.92)}
-.meter{width:56px;height:180px;border-radius:28px;background:rgba(0,0,0,.25);position:relative;overflow:hidden}
+.meter{width:56px;height:min(180px,40cqh);border-radius:28px;background:rgba(0,0,0,.25);position:relative;overflow:hidden}
 .meter>div{position:absolute;left:0;right:0;bottom:0;background:#fff}
 .tiltbar{width:100%;max-width:420px;height:68px;border-radius:34px;background:rgba(0,0,0,.25);position:relative}
 .tiltbar>div{position:absolute;top:8px;width:52px;height:52px;border-radius:50%;background:#fff;left:calc(50% - 26px)}
@@ -213,6 +216,31 @@ body[data-team="0"] .pad{color:var(--blue)} body[data-team="1"] .pad{color:var(-
 .sv-pop{position:absolute;z-index:3;top:40%;left:0;right:0;text-align:center;font-family:var(--display);font-size:72px;color:#fff;text-shadow:0 4px 0 var(--blue),0 8px 0 var(--red);opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;pointer-events:none}
 .sv-pop.on{opacity:1;transform:scale(1)}.sv-pop.bad{color:var(--gold)}
 @media (max-width:900px){.lobby-in{grid-template-columns:1fr}.evgrid{grid-template-columns:1fr 1fr}}
+/* 가로 모드 */
+#player{container-type:size}
+body.land-force #player{inset:auto;top:0;left:0;width:100vh;height:100vw;width:100dvh;height:100dvw;transform-origin:top left;transform:translateX(100vw) rotate(90deg);transform:translateX(100dvw) rotate(90deg)}
+body.land #pHead{padding:6px 14px}
+body.land #pHead .dot{width:24px;height:24px}
+body.land #pBody{padding:10px 16px;gap:8px}
+body.land #pBody h2{font-size:30px}
+body.land .meter{height:30cqh}
+body.land #bal{font-size:60px!important}
+body.land #pump{padding:12px!important;font-size:18px!important;width:60%!important}
+body.land .big{font-size:48px}
+body.land .cd{font-size:110px}
+body.land .rank{font-size:26px}
+body.land #pBody.sledmode,body.land #pBody.rgmode{padding:0}
+body.land .sv-top{padding:8px 16px 18px}
+body.land .sv-mid{top:22%}
+body.land .sv-bot{position:absolute;bottom:0;left:0;right:0;padding:0 12px 10px;background:none;pointer-events:none}
+body.land .sv-bot .lr{max-width:none;justify-content:space-between}
+body.land .sv-bot .lr button{flex:0 0 26%;height:64px;pointer-events:auto}
+body.land #pBody.rgmode{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0;align-items:stretch;justify-items:stretch}
+body.land #pBody.rgmode .rv-box{grid-column:1;grid-row:1 / 3;height:auto}
+body.land #pBody.rgmode #rgCv{grid-column:2;grid-row:1;height:100%;width:100%;min-width:0}
+body.land #pBody.rgmode .rg-keys{grid-column:2;grid-row:2;padding:6px 8px 8px}
+body.land #pBody.rgmode .rg-keys button{height:60px}
+body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
 @media (prefers-reduced-motion:reduce){#hBig{animation-duration:.01s}*{transition:none!important}}
 </style>
 </head>
@@ -1073,11 +1101,22 @@ function startPlayer(){
   $('#joinBtn').onclick=joinGame;
   $('#nameIn').onkeydown=e=>{if(e.key==='Enter')joinGame()};
 }
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function updLand(){const on=!!P.joined;const portrait=innerHeight>innerWidth;
+  document.body.classList.toggle('land',on);document.body.classList.toggle('land-force',on&&portrait);
+  setTimeout(()=>{if(PV.cv&&PV.cv.parentNode)pvResize();if(RV.cv&&RV.cv.parentNode)rvResize()},60)}
+addEventListener('resize',()=>{if(ROOM)updLand()});addEventListener('orientationchange',()=>setTimeout(updLand,200));
+function screenAngle(){if(document.body.classList.contains('land-force'))return 90;
+  let a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);return((a%360)+360)%360}
+function goFullscreen(){const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!rq)return;try{const p=rq.call(el,{navigationUI:'hide'});const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+    if(p&&p.then)p.then(lock).catch(()=>{});else setTimeout(lock,300)}catch(e){}}
 async function joinGame(){
   const name=$('#nameIn').value.trim().replace(/[<>]/g,'').slice(0,8);
   if(!name){$('#jMsg').textContent='이름을 입력해 주세요';return}
   try{localStorage.setItem('urisports_name',name)}catch(e){}
   P.name=name;$('#joinBtn').disabled=true;$('#jMsg').textContent='센서 확인 중…';
+  goFullscreen();
   // iOS 동작센서 권한 (사용자 터치 직후 첫 await)
   try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();P.motionPerm=r==='granted'}}catch(e){}
   try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){await DeviceOrientationEvent.requestPermission()}}catch(e){}
@@ -1119,7 +1158,7 @@ function showDisconnected(){
 }
 function onMsg(m){
   if(!m||typeof m!=='object')return;
-  if(m.t==='welcome'){P.joined=true;$('#pHead').classList.remove('hide');return}
+  if(m.t==='welcome'){P.joined=true;$('#pHead').classList.remove('hide');updLand();return}
   if(m.t==='phase'){if(m.ev==='rhythm'&&m.phase==='play'&&P.st.phase!=='play')RG.t0=performance.now()-60;if(m.phase!=='play'&&m.phase!=='countdown')RG.t0=0;P.st=m;document.body.dataset.team=m.team;
     $('#pDot').style.background=m.color;$('#pName').textContent=m.name;const T=TEAM[m.team];$('#pTeam').textContent=T.name;$('#pTeam').style.background=T.c;
     if(m.phase==='countdown'&&m.cd>0)vib(60);if(m.phase==='play')vib([150]);if(m.phase==='result')vib([80,60,80]);
@@ -1228,7 +1267,7 @@ function renderPlayer(){
   pvDetach();b.classList.remove('rgmode');
   if(s.ev==='rhythm'&&s.active&&['intro','countdown','play'].includes(s.phase)){rgSetup(s.seed);renderRhythmPhone(s,b);return}
   const chk=`<div class="chk"><span class="${P.motion?'ok':'no'}">${P.motion?'✔':'…'} 동작센서</span><span class="${P.mic?'ok':'no'}">${P.mic?'✔':'✖'} 마이크</span></div>`;
-  if(s.phase==='lobby'){b.innerHTML=`<div class="big">🙌</div><h2>입장 완료!</h2><p>큰 화면을 보며 경기를 기다려 주세요.<br>팀: <b style="color:${TEAM[s.team].c}">${TEAM[s.team].name}</b> · 누적 <b>${s.score}</b>점</p>${chk}<p style="font-size:14px;opacity:.6">화면이 꺼지지 않게 폰을 켜 두세요</p>`;return}
+  if(s.phase==='lobby'){b.innerHTML=`<div class="big">🙌</div><h2>입장 완료!</h2><p>큰 화면을 보며 경기를 기다려 주세요.<br>팀: <b>${TEAM[s.team].name}</b> · 누적 <b>${s.score}</b>점</p>${chk}<p style="font-size:14px;opacity:.6">화면이 꺼지지 않게 폰을 켜 두세요</p>`;return}
   if(s.phase==='final'){b.innerHTML=`<div class="big">🏆</div><h2>종합 ${s.trank}위!</h2><p>총 <b style="color:var(--yl);font-size:26px">${s.score}</b>점 (${s.tn}명 중)</p>`+(s.win>=0?`<p>${TEAM[s.win].name} 우승!</p>`:'');return}
   if(!e)return;
   if(!s.active&&(s.phase==='play'||s.phase==='countdown'||s.phase==='intro')){b.innerHTML=`<div class="big">👀</div><h2>관전 중</h2><p>이번 경기가 이미 시작됐어요.<br>다음 종목부터 함께해요!</p>`;return}
@@ -1255,7 +1294,7 @@ function renderPlayer(){
     updateLive();
   }
 }
-function howPhone(k){return{shake:'<p style="font-size:15px;opacity:.7">📳 손목 끈이 있다면 꼭 감고, 폰을 놓치지 않게 꽉 잡으세요!</p>',blow:'<p style="font-size:15px;opacity:.7">🎤 폰 아래쪽(충전 단자 옆)에 마이크가 있어요</p>',tilt:'<p style="font-size:15px;opacity:.7">📱 폰을 세로로 들고 핸들처럼 좌우로 기울여요</p>'}[k]}
+function howPhone(k){return{shake:'<p style="font-size:15px;opacity:.7">📳 손목 끈이 있다면 꼭 감고, 폰을 놓치지 않게 꽉 잡으세요!</p>',blow:'<p style="font-size:15px;opacity:.7">🎤 폰 아래쪽(충전 단자 옆)에 마이크가 있어요</p>',tilt:'<p style="font-size:15px;opacity:.7">📱 폰을 가로로 잡고 핸들처럼 좌우로 돌려요</p>'}[k]}
 /* ----- 폰: 내 썰매 3인칭 화면 ----- */
 const PV={r:null,sc:null,cam:null,cv:null,world:null,me:null,others:[],x:.5,y:0,srv:null,ready:false,course:null,last:0,popT:0};
 function pvReady(){return !!(window.THREE&&PV.course)}
@@ -1302,7 +1341,7 @@ addEventListener('resize',()=>{if(PV.cv&&PV.cv.parentNode)pvResize()});
 function renderSledPhone(s,b){
   b.classList.add('sledmode');
   const e=EVENTS.sled;let mid='';
-  if(s.phase==='intro')mid=`<div class="sv-mid"><h2>${e.name}</h2><p>폰을 핸들처럼 좌우로 기울여요.<br>나무는 피하고 물고기는 먹기!</p></div>`;
+  if(s.phase==='intro')mid=`<div class="sv-mid"><h2>${e.name}</h2><p>폰을 가로로 잡고 핸들처럼 좌우로 돌려요.<br>나무는 피하고 물고기는 먹기!</p></div>`;
   else if(s.phase==='countdown')mid=`<div class="sv-mid"><div class="cd">${s.cd}</div></div>`;
   b.innerHTML=`<div class="sv-top"><div class="rank" id="lvRank">${s.phase==='play'?'-':'준비'}</div><div class="pbar"><div id="lvBar"></div></div><p id="lvTime"></p></div>${mid}<div class="sv-pop" id="svPop"></div>
     <div class="sv-bot"><div class="lr"><button id="bl" aria-label="왼쪽">◀</button><button id="br" aria-label="오른쪽">▶</button></div></div>`;
@@ -1347,9 +1386,14 @@ function onMotion(e){
   const mag=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z),now=performance.now();
   if(P.armed&&mag>16&&now-P.lastStep>140){P.armed=false;P.lastStep=now;if(P.st.phase==='play'&&inputType()==='shake'){P.shake++;hitPad()}}
   else if(mag<12)P.armed=true;
+  // 기울기: 중력을 화면(가로/세로) 기준으로 돌려서 좌우 성분만 사용
+  if(P.flip===undefined)P.flip=IOS?-1:1;
+  if(P.gRaw!==undefined&&Math.abs(P.gRaw)>12&&Math.abs(a.x)>2)P.flip=Math.sign(-a.x)===Math.sign(P.gRaw)?1:-1;
+  const r=screenAngle()*Math.PI/180,cx=(a.x*Math.cos(r)-a.y*Math.sin(r))*P.flip;
+  P.gam=clamp(-cx/9.8/.5,-1,1);P.tiltSrc='motion';
 }
 function onOrient(e){
-  if(e.gamma==null)return;P.motion=true;
+  if(e.gamma==null)return;P.motion=true;P.gRaw=e.gamma;if(P.tiltSrc==='motion')return;
   const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
   let v=e.gamma;if(ang===90)v=e.beta;else if(ang===-90||ang===270)v=-e.beta;
   P.gam=clamp(v/28,-1,1);
