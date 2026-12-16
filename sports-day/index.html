@@ -282,6 +282,9 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
 body.land #pBody.oxmode{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;justify-items:stretch}
 body.land #pBody.oxmode .rv-box{height:auto}
 body.land #pBody.oxmode .ox-btn{height:min(110px,30cqh);font-size:56px}
+.pad.cue{background:none;box-shadow:none;color:#fff;font-size:56px;aspect-ratio:auto;width:auto;padding:10px}
+.pad.cue small{color:#fff;opacity:.9}
+.ox-btns.ind .ox-btn{pointer-events:none;opacity:.55}.ox-btns.ind .ox-btn.sel{opacity:1}
 .mode-sel{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;background:rgba(0,0,0,.22);padding:6px;border-radius:12px}
 .mode-sel span{font-weight:800;font-size:14px;padding:0 6px}
 .mode-sel button{padding:10px 14px;border-radius:9px;font-weight:800;font-size:16px;background:rgba(255,255,255,.12)}
@@ -360,6 +363,7 @@ body.land #pBody.oxmode .ox-btn{height:min(110px,30cqh);font-size:56px}
           <button class="btn sub" id="oxEditBtn">OX 문제 편집</button>
           <button class="btn sub" id="shuffleBtn">팀 다시 나누기</button>
           <button class="btn sub" id="meBtn">나도 참가 (키보드)</button>
+          <button class="btn sub hide" id="meModeBtn"></button>
           <button class="btn sub" id="botBtn">연습봇 4명 넣기</button>
           <button class="btn sub" id="botClr">연습봇 빼기</button>
         </div>
@@ -594,7 +598,7 @@ function onData(conn,d){
     return;
   }
   const p=H.players.get(conn._pid);if(!p)return;
-  if(d.t==='mode'){p.mode=d.m==='tap'?'tap':'sensor';renderLobby();return}
+  if(d.t==='mode'){if(['intro','countdown','play'].includes(H.phase)&&p.mode)return;p.mode=d.m==='tap'?'tap':'sensor';renderLobby();return}
   onInput(p,d);
 }
 function newPlayer(key,name,team,bot=false){
@@ -652,8 +656,9 @@ function soloMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)r
 function soloMic(){if(ME.mode!=='sensor'||!MS.an||!ME.p||!ME.p.active||H.phase!=='play'||H.ev!=='balloon')return;MS.an.getFloatTimeDomainData(MS.buf);let q=0;for(let i=0;i<MS.buf.length;i++)q+=MS.buf[i]*MS.buf[i];
   MS.lvl+=(Math.sqrt(q/MS.buf.length)-MS.lvl)*.4;const v=Math.min(Math.max(0,MS.lvl-.045)*1.6,.5);if(v>0)meIn({k:'blow',v})}
 function startSolo(){soloSensors();document.body.classList.add('solo');return startHost().then(()=>{addMe();if([...H.players.values()].filter(p=>p.bot).length<3)addBots()})}
+function meModeBtn(){const b=$('#meModeBtn');if(!b)return;const touch=matchMedia('(pointer:coarse)').matches;b.classList.toggle('hide',!(ME.p&&touch));b.textContent='내 조작: '+(ME.mode==='sensor'?'📳 센서':'👆 연타·버튼')}
 function addMe(){if(ME.p&&H.players.get('local'))return;const c=teamCounts();ME.p=newPlayer('local','선생님',c[0]<=c[1]?0:1);ME.p.local=true;ME.p.color='#FFC93C';
-  const b=$('#meBtn');if(b){b.textContent='나 참가 중';b.disabled=true}renderLobby();soloPanel()}
+  const b=$('#meBtn');if(b){b.textContent='나 참가 중';b.disabled=true}renderLobby();soloPanel();meModeBtn()}
 function meIn(m){if(ME.p&&ME.p.active)onInput(ME.p,Object.assign({t:'in'},m))}
 function meRhythm(k){const p=ME.p;if(!p||!p.active||H.ev!=='rhythm'||H.phase!=='play')return;const g=p.g;let best=-1,bd=9;
   for(let i=Math.max(0,g.bi-2);i<H.chart.length;i++){const n=H.chart[i];if(n.t>H.t+.25)break;if(n.k!==k||g.js[i]!==undefined)continue;const d=Math.abs(n.t-H.t);if(d<bd){bd=d;best=i}}
@@ -664,7 +669,7 @@ function meAct(a,fromSensor){if(a==='space'&&!fromSensor&&ME.mode==='sensor'&&MS
   if(it==='flag'&&(a==='L'||a==='R')){const k=a==='L'?'b':'w';const nb={b:g.b,w:g.w};nb[k]=nb[k]?0:1;meIn({k:'flag',b:nb.b,w:nb.w})}
   if(it==='ox'&&(a==='L'||a==='R'))meIn({k:'ox',v:a==='L'?1:0});
   soloPanel()}
-function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const show=!!p&&H.ev&&['intro','countdown','play'].includes(H.phase)&&p.active;
+function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const sensorOnly=ME.mode==='sensor'&&MS.on&&H.ev&&['shake','blow','tilt','ox'].includes(EVENTS[H.ev].input);const show=!!p&&H.ev&&['intro','countdown','play'].includes(H.phase)&&p.active&&!sensorOnly;
   el.classList.toggle('hide',!show);if(!show)return;const it=EVENTS[H.ev].input,g=p.g||{};let hint='',btns=[];
   const sens=MS.on&&ME.mode==='sensor';
   if(it==='shake'){hint=(H.ev==='run'&&H.relay?'내 차례일 때 ':'')+(sens?'<b>폰을 힘껏 흔드세요</b>':'버튼이나 <b>스페이스바</b>를 연타하세요');btns=sens?[]:[['space','연타!']]}
@@ -674,8 +679,7 @@ function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const show=!
   else if(it==='flag'){hint='<b>←</b> 청기 / <b>→</b> 백기 (누를 때마다 올림↔내림)';btns=[['L','청기 '+(g.b?'▲':'▼'),!!g.b],['R','백기 '+(g.w?'▲':'▼'),!!g.w]];if(g.out)hint='탈락했어요. 다른 종목에서 다시 도전!'}
   else if(it==='ox'){hint=sens?'폰을 왼쪽(O)·오른쪽(X)으로 기울이거나 버튼':'<b>←</b> O / <b>→</b> X';btns=[['L','O',g.sel===1],['R','X',g.sel===0]]}
   const touch=matchMedia('(pointer:coarse)').matches;
-  $('#soloHint').innerHTML=(touch&&['shake','blow','tilt','ox'].includes(it)&&H.phase!=='play'?`<span class="mode-sel solo-mode"><button data-m="sensor" class="${ME.mode==='sensor'?'on':''}">📳 센서</button><button data-m="tap" class="${ME.mode==='tap'?'on':''}">👆 연타·버튼</button></span><br>`:'')+hint;
-  $('#soloHint').querySelectorAll('.solo-mode button').forEach(el=>el.onclick=()=>{ME.mode=el.dataset.m;soloPanel()});
+  $('#soloHint').innerHTML=hint;
   const box=$('#soloBtns');box.innerHTML='';
   btns.forEach(([a,l,on])=>{const b=document.createElement('button');b.textContent=l;if(on)b.classList.add('on');
     if(a==='tL'||a==='tR'){const v=a==='tL'?-1:1;b.onpointerdown=()=>{ME.tilt=v;ME.man=true;soloPanel()};b.onpointerup=b.onpointerleave=()=>{if(ME.tilt===v){ME.tilt=0;ME.man=false}soloPanel()}}
@@ -799,7 +803,7 @@ function update(dt){
       if(O.st==='gap'){if(O.i+1>=O.qs.length){endEvent();return}
         O.i++;O.q=O.qs[O.i];O.st='ask';O.askT=H.t;O.tm=O.dur+.3;
         ps.forEach(p=>{const g=p.g;g.sel=-1;g.res=-1;g.bdone=0;g.bt=rnd(1.2,6.5);g.bok=Math.random()<clamp(.72*(p.skill||1),0,.95);send(p,{t:'q',n:O.i+1,N:O.qs.length,text:O.q.q,dur:O.dur})});speak(O.q.q)}
-      else if(O.st==='ask'){O.st='rev';O.tm=3.6;SND.ding();
+      else if(O.st==='ask'){O.st='rev';O.revT=H.t;O.tm=3.6;SND.ding();
         ps.forEach(p=>{const g=p.g,ok=g.sel===O.q.a;g.res=ok?1:0;if(ok){g.ok++;g.sum+=g.lockT}send(p,{t:'rev',ans:O.q.a,ok,sel:g.sel})})}
       else{O.st='gap';O.tm=.8}}
     if(H.tl<=0){endEvent();return}
@@ -1154,12 +1158,20 @@ function setScene(kind){
       const fl=[makeFlag('#2F6BFF',-1),makeFlag('#ffffff',1)];fl[0].position.set(-.62,1.25,.1);fl[1].position.set(.62,1.25,.1);b.add(fl[0],fl[1]);b.userData.fl=fl;b.userData.fa=[0,0]});
   }
   if(kind==='ox'){
-    [[-1,'#2F6BFF'],[1,'#FF3D55']].forEach(([sx,c])=>{const z=new THREE.Mesh(new THREE.BoxGeometry(8,.06,34),matFor(c,{transparent:true,opacity:.28,emissive:c,emissiveIntensity:.25}));z.position.set(sx*5.2,.04,-9);ev.add(z)});
-    const mid=new THREE.Mesh(T3.geo.box,basic('#ffffff'));mid.scale.set(.12,.05,34);mid.position.set(0,.07,-9);ev.add(mid);
-    for(let k=1;k<=8;k++){const l=new THREE.Mesh(T3.geo.box,basic('#ffffff',{transparent:true,opacity:.25}));l.scale.set(18.6,.03,.08);l.position.set(0,.08,4-k*2.6);ev.add(l)}
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.45,16,48),matFor('#2F6BFF',{emissive:'#2F6BFF',emissiveIntensity:.6}));ring.position.set(-5.2,3.2,-24);ev.add(ring);
-    [-1,1].forEach(r=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(.9,5.4,.9),matFor('#FF3D55',{emissive:'#FF3D55',emissiveIntensity:.6}));bar.position.set(5.2,3.2,-24);bar.rotation.z=r*Math.PI/4;ev.add(bar)});
-    ps.forEach((p,i)=>{const b=getBuddy(p);b.position.set(((i%6)-2.5)*1.3,0,4+Math.floor(i/6)*1.1);b.userData.slot=i;b.rotation.y=Math.PI});
+    const road=new THREE.Mesh(T3.geo.box,matFor('#2b1f96',{roughness:.7}));road.scale.set(16,.1,160);road.position.set(0,.05,-60);road.receiveShadow=true;ev.add(road);
+    [-8,8].forEach(x=>{const e=new THREE.Mesh(T3.geo.box,basic('#3ef2d0'));e.scale.set(.12,.04,160);e.position.set(x,.12,-60);ev.add(e)});
+    const mk=[];for(let i=0;i<26;i++){const m=new THREE.Mesh(T3.geo.box,basic('#ffffff',{transparent:true,opacity:.4}));m.scale.set(16,.03,.12);m.position.y=.12;ev.add(m);mk.push(m)}T3.extra.mk=mk;T3.extra.off=0;
+    const f=new THREE.Group();
+    [[-1,'#2F6BFF'],[1,'#FF3D55']].forEach(([sx,c])=>{const pad=new THREE.Mesh(new THREE.BoxGeometry(7.4,.06,22),matFor(c,{transparent:true,opacity:.5,emissive:c,emissiveIntensity:.3}));pad.position.set(sx*4,.13,-6);f.add(pad);
+      const pit=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.08,32),matFor('#0a0520'));pit.position.set(sx*4,.16,2.5);pit.visible=false;f.add(pit);f.userData['pit'+sx]=pit;
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(3.2,.12,8,40),basic('#FF3D55'));rim.rotation.x=Math.PI/2;rim.position.set(sx*4,.2,2.5);rim.visible=false;f.add(rim);f.userData['rim'+sx]=rim});
+    const div=new THREE.Mesh(new THREE.BoxGeometry(.6,1.2,24),matFor('#F6F4EC'));div.position.set(0,.6,-5);f.add(div);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(2,.4,16,40),matFor('#2F6BFF',{emissive:'#2F6BFF',emissiveIntensity:.6}));ring.position.set(-4,4.2,0);f.add(ring);
+    [-1,1].forEach(r=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(.8,5,.8),matFor('#FF3D55',{emissive:'#FF3D55',emissiveIntensity:.6}));bar.position.set(4,4.2,0);bar.rotation.z=r*Math.PI/4;f.add(bar)});
+    [-8,0,8].forEach(x=>{const p=new THREE.Mesh(T3.geo.box,matFor('#ffffff'));p.scale.set(.3,6.6,.3);p.position.set(x,3.3,0);f.add(p)});
+    const top=new THREE.Mesh(T3.geo.box,matFor('#FFC93C',{emissive:'#FFC93C',emissiveIntensity:.3}));top.scale.set(16.6,.5,.5);top.position.set(0,6.7,0);f.add(top);
+    f.position.z=-90;ev.add(f);T3.extra.fork=f;
+    ps.forEach((p,i)=>{const b=getBuddy(p);b.position.set(((i%5)-2)*1.1,0,2+Math.floor(i/5)*1.2);b.rotation.y=Math.PI});
   }
   if(kind==='rhythm'){
     const lw=2.6,wd=n*lw;T3.extra.lw=lw;T3.extra.obs=new Map();
@@ -1262,14 +1274,20 @@ function render3D(dt,t){
       else if(u.mk){b.remove(u.mk);u.mk=null}});
     const [c,r]=T3.extra.dim;camTo(0,2.4+r*1.3,r*2.6+4.6+c*.75,0,1.9,0)}
   else if(kind==='ox'&&H.ox){
-    const O=H.ox;let sum=0;const zoneN=[0,0,0];
-    ps.forEach(p=>{const b=T3.buddies.get(p.id);if(!b)return;const g=p.g,u=b.userData;g.disp+=(g.ok-g.disp)*Math.min(1,dt*2);sum+=g.disp;
-      const zi=O.st==='rev'?(g.sel===1?0:g.sel===0?2:1):1,slot=zoneN[zi]++;const bx=[-5.2,0,5.2][zi]+((slot%5)-2)*(zi===1?.9:1.25),bz=4-g.disp*2.6+Math.floor(slot/5)*1.1;
-      const dx=bx-b.position.x,dz=bz-b.position.z,moving=Math.hypot(dx,dz)>.15;b.position.x+=dx*Math.min(1,dt*4);b.position.z+=dz*Math.min(1,dt*4);
-      b.rotation.y=Math.PI;
-      if(O.st==='rev'){pose(b,g.res===1?'cheer':'no',t);if(g.res===0){if(!u.trap){u.trap=makeLabel('함정!',{size:.8,bg:'#FF3D55'});u.trap.position.y=3.5;b.add(u.trap)}b.position.y=-.35+Math.abs(Math.sin(t*14))*.12}}
-      else{if(u.trap){b.remove(u.trap);u.trap=null}b.position.y=0;pose(b,O.st==='ask'||moving?'run':'idle',t*1.3)}});
-    const avg=ps.length?sum/ps.length:0;camTo(0,8.5,14-avg*2.6,0,.5,-4-avg*2.6)}
+    const O=H.ox,V=4,f=T3.extra.fork,moving=H.phase==='play'&&(O.st==='ask'||O.st==='rev');let avg=0;
+    ps.forEach(p=>{p.g.disp+=(p.g.ok-p.g.disp)*Math.min(1,dt*2);avg+=p.g.disp});avg/=Math.max(1,ps.length);
+    let gz=-90;if(H.phase==='play'){if(O.st==='ask')gz=-Math.max(0,O.dur-(H.t-O.askT))*V;else if(O.st==='rev')gz=Math.max(0,H.t-O.revT-.6)*V*2.2}
+    f.position.z+=(gz-f.position.z)*Math.min(1,dt*8);
+    const rev=O.st==='rev'&&H.phase==='play';
+    [-1,1].forEach(sx=>{const wrongSide=rev&&O.q&&((sx<0)!==(O.q.a===1));f.userData['pit'+sx].visible=wrongSide;f.userData['rim'+sx].visible=wrongSide});
+    if(moving)T3.extra.off+=V*dt;T3.extra.mk.forEach((m,i)=>{m.position.z=((i*4+T3.extra.off)%104+104)%104-96});
+    ps.forEach((p,i)=>{const b=T3.buddies.get(p.id);if(!b)return;const g=p.g,u=b.userData;
+      const x0=((i%5)-2)*1.1,z0=2+Math.floor(i/5)*1.2-(g.disp-avg)*1.2;
+      const side=g.sel===1?-4:g.sel===0?4:0,showSide=rev||(p.local&&O.st==='ask');
+      const tx=showSide?side+x0*.45:x0*.8;b.position.x+=(tx-b.position.x)*Math.min(1,dt*(rev?6:4));b.position.z+=(z0-b.position.z)*Math.min(1,dt*3);b.rotation.y=Math.PI;
+      if(rev&&g.res===0){if(!u.trap){u.trap=makeLabel('함정!',{size:.85,bg:'#FF3D55'});u.trap.position.y=3.5;b.add(u.trap)}b.position.y=-.5+Math.abs(Math.sin(t*14))*.12;pose(b,'no',t)}
+      else{if(u.trap){b.remove(u.trap);u.trap=null}b.position.y=0;pose(b,rev&&g.res===1?'cheer':moving?'run':'idle',t*1.3,1.2)}});
+    camTo(0,6.8,12,0,1.2,-8)}
   else if(kind==='rhythm'){
     const V=7,ch=H.chart||[],tnow=H.phase==='play'?H.t:H.phase==='result'?H.t:0;let lead=0;ps.forEach(p=>lead=Math.max(lead,p.g.score));
     T3.extra.mk.forEach((m,i)=>{m.position.x=((i*3-tnow*V)%72+72)%72-12});
@@ -1352,6 +1370,7 @@ $('#oxSave').onclick=()=>{const v=$('#oxTa').value;if(!v.trim()){try{localStorag
 $('#oxReset').onclick=()=>{$('#oxTa').value='';$('#oxTa').oninput()};
 $('#oxClose').onclick=()=>setOv('#lobby');
 $('#meBtn').onclick=addMe;
+$('#meModeBtn').onclick=()=>{if(H.phase!=='lobby')return;ME.mode=ME.mode==='sensor'?'tap':'sensor';meModeBtn()};
 $('#botBtn').onclick=addBots;$('#botClr').onclick=clearBots;$('#shuffleBtn').onclick=shuffleTeams;
 $('#fsBtn').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
 $('#muteBtn').onclick=e=>{SND.mute=!SND.mute;e.target.textContent=SND.mute?'소리 켜기':'소리 끄기'};
@@ -1569,9 +1588,9 @@ const OXP={text:'',n:0,N:0,dur:9,at:0,sel:-1,rev:null,asking:false};
 function renderOxPhone(b){
   b.classList.add('oxmode');
   b.innerHTML=`<div class="rv-box" id="ovBox"><div class="ox-top"><small id="oxN"></small><div id="oxText"></div><div class="fb-time"><div id="oxBar"></div></div></div><div class="sv-pop" id="svPop"></div></div>
-   <div class="ox-panel"><div class="ox-btns"><button id="oxO" class="ox-btn o" aria-label="O">O</button><button id="oxX" class="ox-btn x" aria-label="X">X</button></div>
-   <div class="ox-res" id="oxRes"></div>${P.mode==='sensor'?'<p class="mode-desc">폰을 왼쪽(O)·오른쪽(X)으로 기울여도 돼요</p>':pcHint('PC: ← 또는 O 키 / → 또는 X 키')}</div>`;
-  [['#oxO',1],['#oxX',0]].forEach(([id,v])=>{const el=$(id);const on=ev=>{ev.preventDefault();oxPick(v)};el.addEventListener('touchstart',on,{passive:false});el.addEventListener('mousedown',on)});
+   <div class="ox-panel"><div class="ox-btns${P.mode==='sensor'?' ind':''}"><button id="oxO" class="ox-btn o" aria-label="O">O</button><button id="oxX" class="ox-btn x" aria-label="X">X</button></div>
+   <div class="ox-res" id="oxRes"></div>${P.mode==='sensor'?'<p class="mode-desc">폰을 <b>왼쪽(O)</b>·<b>오른쪽(X)</b>으로 기울여서 골라요</p>':pcHint('PC: ← 또는 O 키 / → 또는 X 키')}</div>`;
+  if(P.mode!=='sensor')[['#oxO',1],['#oxX',0]].forEach(([id,v])=>{const el=$(id);const on=ev=>{ev.preventDefault();oxPick(v)};el.addEventListener('touchstart',on,{passive:false});el.addEventListener('mousedown',on)});
   try{if(!OV.ready)ovBuild();ovAttach($('#ovBox'))}catch(e){console.error(e)}
   oxShow(true);
 }
@@ -1627,11 +1646,12 @@ function oxShow(keepBar){const t=$('#oxText');if(!t)return;
   if(bar&&!OXP.asking&&!keepBar){bar.style.transition='none';bar.style.width='0%'}}
 addEventListener('keydown',e=>{if(!ROOM||!P.joined||(e.target&&e.target.tagName==='INPUT')||e.repeat)return;const it=inputType();
   if(it==='flag'){if(e.key==='ArrowLeft'||e.key==='q'||e.key==='Q'){e.preventDefault();fbToggle('b')}if(e.key==='ArrowRight'||e.key==='p'||e.key==='P'){e.preventDefault();fbToggle('w')}}
-  if(it==='ox'){if(e.key==='ArrowLeft'||e.key==='o'||e.key==='O'){e.preventDefault();oxPick(1)}if(e.key==='ArrowRight'||e.key==='x'||e.key==='X'){e.preventDefault();oxPick(0)}}});
+  if(it==='ox'&&P.mode!=='sensor'){if(e.key==='ArrowLeft'||e.key==='o'||e.key==='O'){e.preventDefault();oxPick(1)}if(e.key==='ArrowRight'||e.key==='x'||e.key==='X'){e.preventDefault();oxPick(0)}}});
 /* 조작 방식: 센서(흔들기·기울기·마이크) / 연타·버튼 — 학생이 직접 선택 */
 function sendMode(){try{P.conn&&P.conn.open&&P.conn.send({t:'mode',m:P.mode})}catch(e){}}
-function setMode(m){P.mode=m==='tap'?'tap':'sensor';try{localStorage.setItem('urisports_mode',P.mode)}catch(e){}sendMode();P.renderKey='';renderPlayer()}
+function setMode(m){if(['intro','countdown','play'].includes(P.st.phase))return;P.mode=m==='tap'?'tap':'sensor';try{localStorage.setItem('urisports_mode',P.mode)}catch(e){}sendMode();P.renderKey='';renderPlayer()}
 function modeUI(){return `<div class="mode-sel" role="group" aria-label="조작 방식"><span>조작 방식</span><button data-m="sensor" class="${P.mode==='sensor'?'on':''}" aria-pressed="${P.mode==='sensor'}">📳 센서</button><button data-m="tap" class="${P.mode==='tap'?'on':''}" aria-pressed="${P.mode==='tap'}">👆 연타·버튼</button></div><p class="mode-desc">${P.mode==='sensor'?'폰을 흔들고, 기울이고, 마이크에 불어요':'화면 버튼을 연타하고 눌러서 해요'}</p>`}
+function modeLine(){return `<p class="mode-desc"><b>조작 방식: ${P.mode==='sensor'?'📳 센서':'👆 연타·버튼'}</b><br>경기 중에는 바꿀 수 없어요 (대기 화면에서 변경)</p>`}
 function bindMode(root){root.querySelectorAll('.mode-sel button').forEach(el=>{el.onclick=()=>setMode(el.dataset.m)})}
 function inputType(){return P.st.ev?EVENTS[P.st.ev].input:null}
 function renderPlayer(){
@@ -1650,7 +1670,7 @@ function renderPlayer(){
   if(s.phase==='final'){b.innerHTML=`<div class="big">🏆</div><h2>종합 ${s.trank}위!</h2><p>총 <b style="color:var(--yl);font-size:26px">${s.score}</b>점 (${s.tn}명 중)</p>`+(s.win>=0?`<p>${TEAM[s.win].name} 우승!</p>`:'');return}
   if(!e)return;
   if(!s.active&&(s.phase==='play'||s.phase==='countdown'||s.phase==='intro')){b.innerHTML=`<div class="big">👀</div><h2>관전 중</h2><p>이번 경기가 이미 시작됐어요.<br>다음 종목부터 함께해요!</p>`;return}
-  if(s.phase==='intro'){const mm=['shake','blow','tilt','ox'].includes(e.input);b.innerHTML=`<div class="big">${e.icon}</div><h2>${e.name}</h2><p>${e.how}</p>${mm?modeUI():howPhone(e.input)}`;if(mm)bindMode(b);return}
+  if(s.phase==='intro'){const mm=['shake','blow','tilt','ox'].includes(e.input);b.innerHTML=`<div class="big">${e.icon}</div><h2>${e.name}</h2><p>${e.how}</p>${mm?modeLine():howPhone(e.input)}`;return}
   if(s.phase==='countdown'){b.innerHTML=`<div class="big">${e.icon}</div><div class="cd">${s.cd}</div><p>준비~</p>`;return}
   if(s.phase==='result'){const r=s.res;let h;
     if(s.ev==='tug')h=r&&r.rank===1?'<div class="big">🎉</div><h2>우리 팀 승리!</h2>':r&&r.rank===0?'<div class="big">🤝</div><h2>무승부!</h2>':'<div class="big">😭</div><h2>아깝다!</h2>';
@@ -1659,11 +1679,11 @@ function renderPlayer(){
   if(s.phase==='play'){
     const top=`<div class="rank" id="lvRank">-</div><div class="pbar"><div id="lvBar"></div></div><p id="lvTime" style="font-size:15px"></p>`;
     if(s.relay&&s.ev==='run'){const rl=P.me&&P.me.rl;
-      if(rl&&rl.me){b.innerHTML=`<div class="rank">🏃 내 차례! (${rl.leg}/${rl.L}번 주자)</div><div class="pbar"><div id="lvBar"></div></div><p id="lvTime"></p><div class="pad" id="pad">달려!<small>${P.mode==='sensor'?'폰을 힘껏 흔들어요':'여기를 빠르게 연타!'}</small>${P.mode==='tap'?pcHint('PC: 스페이스바 연타'):''}</div>`;
+      if(rl&&rl.me){b.innerHTML=`<div class="rank">🏃 내 차례! (${rl.leg}/${rl.L}번 주자)</div><div class="pbar"><div id="lvBar"></div></div><p id="lvTime"></p><div class="pad${P.mode==='sensor'?' cue':''}" id="pad">달려!<small>${P.mode==='sensor'?'폰을 힘껏 흔들어요':'여기를 빠르게 연타!'}</small>${P.mode==='tap'?pcHint('PC: 스페이스바 연타'):''}</div>`;
         const pad=$('#pad');pad.addEventListener('touchstart',ev=>{ev.preventDefault();tapStep()},{passive:false});pad.addEventListener('mousedown',tapStep)}
       else{b.innerHTML=`<div class="big">📣</div><h2 id="rlWho">응원 중</h2><p id="rlInfo">내 순서: ${(s.legs||[]).join(', ')||'-'}번 주자</p><div class="pbar"><div id="lvBar"></div></div><p id="lvTime"></p>`}
       updateLive();return}
-    if(e.input==='shake'){b.innerHTML=top+`<div class="pad" id="pad">${P.mode==='sensor'?'흔들어!':'연타!'}<small id="cnt">${P.mode==='sensor'?'폰을 꽉 쥐고 힘껏 흔들어요':'여기를 빠르게 연타!'}</small>${P.mode==='tap'?pcHint('PC: 스페이스바 연타'):''}</div>`;
+    if(e.input==='shake'){b.innerHTML=top+`<div class="pad${P.mode==='sensor'?' cue':''}" id="pad">${P.mode==='sensor'?'📳 흔들어!':'연타!'}<small id="cnt">${P.mode==='sensor'?'폰을 꽉 쥐고 힘껏 흔들어요':'여기를 빠르게 연타!'}</small>${P.mode==='tap'?pcHint('PC: 스페이스바 연타'):''}</div>`;
       const pad=$('#pad');pad.addEventListener('touchstart',ev=>{ev.preventDefault();tapStep()},{passive:false});pad.addEventListener('mousedown',tapStep)}
     else if(e.input==='blow'){const useMic=P.mode==='sensor'&&P.mic;b.innerHTML=top+(useMic?`<div style="display:flex;gap:24px;align-items:center"><div class="meter"><div id="mtr"></div></div><div style="font-size:90px" id="bal">🎈</div></div><p>마이크에 대고 <b>후~~~</b> 길게!</p>`:(P.mode==='sensor'?'<p>마이크를 쓸 수 없어 <b>펌프 연타</b>로 불어요!</p>':'<p><b>펌프</b>를 빠르게 연타해서 불어요!</p>'))+`<button class="btn pk" id="pump" style="width:80%;font-size:24px;padding:22px">${useMic?'':'펌프 연타!'}${PCX&&!useMic?' · 스페이스바':''}</button>`;
       const pm=$('#pump');if(useMic)pm.style.display='none';pm.addEventListener('touchstart',ev=>{ev.preventDefault();P.air+=1.3;pm.style.transform='scale(.95)';setTimeout(()=>pm.style.transform='',80)},{passive:false});pm.addEventListener('mousedown',()=>P.air+=1.3)}
@@ -1720,10 +1740,10 @@ addEventListener('resize',()=>{if(PV.cv&&PV.cv.parentNode)pvResize()});
 function renderSledPhone(s,b){
   b.classList.add('sledmode');
   const e=EVENTS.sled;let mid='';
-  if(s.phase==='intro')mid=`<div class="sv-mid"><h2>${e.name}</h2><p>나무는 피하고 물고기는 먹기!</p>${modeUI()}</div>`;
+  if(s.phase==='intro')mid=`<div class="sv-mid"><h2>${e.name}</h2><p>나무는 피하고 물고기는 먹기!</p>${modeLine()}</div>`;
   else if(s.phase==='countdown')mid=`<div class="sv-mid"><div class="cd">${s.cd}</div></div>`;
   b.innerHTML=`<div class="sv-top"><div class="rank" id="lvRank">${s.phase==='play'?'-':'준비'}</div><div class="pbar"><div id="lvBar"></div></div><p id="lvTime"></p></div>${mid}<div class="sv-pop" id="svPop"></div>
-    <div class="sv-bot">${P.mode==='tap'?pcHint('PC: 키보드 ← → 로 조종'):''}<div class="lr" ${P.mode==='sensor'?'style="visibility:hidden"':''}><button id="bl" aria-label="왼쪽">◀</button><button id="br" aria-label="오른쪽">▶</button></div></div>`;
+    <div class="sv-bot" ${P.mode==='sensor'?'style="display:none"':''}>${pcHint('PC: 키보드 ← → 로 조종')}<div class="lr"><button id="bl" aria-label="왼쪽">◀</button><button id="br" aria-label="오른쪽">▶</button></div></div>`;
   pvAttach(b);bindMode(b);
   [['#bl',-1],['#br',1]].forEach(([id,v])=>{const el=$(id);const on=ev=>{ev.preventDefault();P.tiltBtn=v;el.classList.add('on')},off=()=>{if(P.tiltBtn===v)P.tiltBtn=0;el.classList.remove('on')};
     el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off);el.addEventListener('touchcancel',off);el.addEventListener('mousedown',on);el.addEventListener('mouseup',off);el.addEventListener('mouseleave',off)});
