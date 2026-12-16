@@ -829,7 +829,7 @@ function update(dt){
   H.lastSend+=dt;if(H.lastSend>(H.ev==='sled'?.1:.2)){H.lastSend=0;sendProgress()}
 }
 function fbIssue(){const F=H.fb,c=fbCommand(F.target);F.target=c.target;F.text=c.text;F.st='cmd';F.el=0;F.id++;
-  const dur=Math.max(1.6,3.1-F.round*.07);F.dur=dur;F.tm=dur+.35;speak(c.text);
+  const dur=Math.max(1.2,2.4-F.round*.06);F.dur=dur;F.tm=dur+.3;speak(c.text);
   act().forEach(p=>{const g=p.g;g.bdone=0;g.bt=rnd(.4,Math.min(1.4,dur-.2));g.bok=Math.random()<clamp(.9*(p.skill||1),0,.97);if(!g.out)send(p,{t:'cmd',id:F.id,text:c.text,dur})})}
 function fbJudge(){const F=H.fb;F.round++;F.st='gap';F.tm=1.6;let miss=0;
   act().forEach(p=>{const g=p.g;if(g.out)return;const ok=g.b===F.target.b&&g.w===F.target.w;g.fj=ok?1:2;g.fjT=.9;
