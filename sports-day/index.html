@@ -490,7 +490,7 @@ async function startHost(){
   cv=$('#cv');W=innerWidth;HH=innerHeight;
   if(!init3D())setNet('3D 그래픽을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침하세요.');
   addEventListener('resize',resize);buildEvGrid();renderLobby();
-  if(T3.ok){$('#loadMsg').classList.remove('hide');await loadModel();$('#loadMsg').classList.add('hide');setScene('lobby')}
+  if(T3.ok){$('#loadMsg').classList.remove('hide');loadProps();await loadModel();$('#loadMsg').classList.add('hide');setScene('lobby')}
   if(!window.Peer){setNet('접속 서버를 불러오지 못했어요. 연습봇으로 미리보기만 할 수 있어요.');H.code='----';renderQR();}
   else openPeer();
   requestAnimationFrame(frame);
@@ -1072,6 +1072,19 @@ function setScene(kind){
 }
 
 /* ----- 매 프레임 ----- */
+/* Blender(3D Jutsu)로 만든 운동회 소품: 본부석 텐트, 만국기, 점수판, 박, 울타리, 나무, 대왕공 (재질별로 합쳐 그리기 호출 10번) */
+function loadProps(){if(!THREE.GLTFLoader||T3.props)return;T3.props=1;
+  new THREE.GLTFLoader().load('assets/stadium_props.glb',g=>{const rm=[];
+    g.scene.traverse(o=>{if(o.isLight||o.isCamera)rm.push(o);else if(o.isMesh){o.castShadow=false;o.receiveShadow=true;o.matrixAutoUpdate=false;o.updateMatrix()}});
+    rm.forEach(o=>o.parent&&o.parent.remove(o));g.scene.name='PROPS';T3.stadium.add(g.scene);T3.props=g.scene},undefined,()=>{T3.props=0})}
+/* 자동 화질 조절: 평균 프레임이 48fps 아래면 한 단계 낮추고, 58fps 이상이 8초 이어지면 한 단계 올림 */
+const PERF_H={ema:16.7,t:0,lvl:2,max:2,good:0,upAt:0},PERF_P={ema:16.7,t:0,lvl:2,max:2,good:0,upAt:0};
+function perfStep(S,ms,apply){if(!(ms>0)||ms>250||document.hidden)return;S.ema+=(ms-S.ema)*.05;S.t+=ms;if(S.t<2000)return;S.t=0;const fps=1000/S.ema,now=performance.now();
+  if(fps<48&&S.lvl>0){if(now-S.upAt<12000)S.max=S.lvl-1;S.lvl--;S.good=0;apply(S.lvl)}
+  else if(fps>58){if(++S.good>=4&&S.lvl<S.max){S.lvl++;S.good=0;S.upAt=now;apply(S.lvl)}}else S.good=0}
+function perfApplyHost(l){if(!T3.ok)return;const dpr=devicePixelRatio||1;T3.r.setPixelRatio([.7,1,Math.min(dpr,1.75)][l]);
+  const sh=l>=1;if(T3.r.shadowMap.enabled!==sh){T3.r.shadowMap.enabled=sh;T3.sun.castShadow=sh;T3.sc.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)})}resize3D()}
+function perfApplyPhone(l){const dpr=devicePixelRatio||1,r=[.6,.85,Math.min(dpr,1.5)][l];[PV.r,RV.r].forEach(x=>{if(x)x.setPixelRatio(r)});if(PV.cv&&PV.cv.parentNode)pvResize();if(RV.cv&&RV.cv.parentNode)rvResize()}
 function makeFlag(c,side){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.6,8),matFor('#d9c39a'));pole.position.y=.8;g.add(pole);
   const cl=new THREE.Mesh(new THREE.PlaneGeometry(.95,.68),new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:.6,emissive:c,emissiveIntensity:.12}));cl.position.set(side*.48,1.22,0);g.add(cl);return g}
 function makeObstacle(k){const g=new THREE.Group();
@@ -1204,6 +1217,7 @@ function hudUpdate(){
 function bigText(s,cls){const b=$('#hBig');b.textContent=s;b.className=cls||'';b.style.animation='none';void b.offsetWidth;b.style.animation=''}
 let last=performance.now(),hudT=0;
 function frame(now){
+  perfStep(PERF_H,now-last,perfApplyHost);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   update(dt);render3D(dt,now/1000);
   hudT+=dt;if(hudT>.2){hudT=0;hudUpdate()}
@@ -1595,6 +1609,7 @@ function onOrient(e){
 }
 // 마이크 측정 + 전송 루프
 function micLoop(){
+  {const n=performance.now();if((PV.cv&&PV.cv.isConnected)||(RV.cv&&RV.cv.isConnected))perfStep(PERF_P,n-(PERF_P.last||n),perfApplyPhone);PERF_P.last=n}
   pvFrame();rgFrame();rvFrame();
   if(P.an&&P.st.phase==='play'&&inputType()==='blow'){
     P.an.getFloatTimeDomainData(P.buf);let s=0;for(let i=0;i<P.buf.length;i++)s+=P.buf[i]*P.buf[i];const rms=Math.sqrt(s/P.buf.length);
