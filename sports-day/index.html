@@ -355,6 +355,13 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
 "use strict";
 const $=s=>document.querySelector(s);
 const PREFIX='urisports26-';
+/* 기기 간 직접 연결이 막힌 네트워크(학교 와이파이·데이터망)를 위해 STUN/TURN 중계 서버를 여러 개 지정 */
+const PEER_OPT={debug:0,config:{iceServers:[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+  {urls:'stun:stun.cloudflare.com:3478'},
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'},
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}
+]}};
 const params=new URLSearchParams(location.search);
 const ROOM=(params.get('room')||'').replace(/\D/g,'').slice(0,4);
 const COLORS=['#ff6b6b','#ffd93d','#5ad17a','#4d96ff','#c77dff','#ff9f1c','#2ec4b6','#f15bb5','#9b5de5','#00bbf9','#fee440','#00f5d4','#ff7aa2','#a0e426','#ffa69e','#80ed99','#e76f51','#8ecae6'];
@@ -447,7 +454,7 @@ function openPeer(){
   const code=String(Math.floor(1000+Math.random()*9000));
   setNet('방을 만드는 중…');
   let peer;
-  try{peer=new Peer(PREFIX+code,{debug:0})}catch(e){setNet('연결 오류: '+e.message);return}
+  try{peer=new Peer(PREFIX+code,PEER_OPT)}catch(e){setNet('연결 오류: '+e.message);return}
   peer.on('open',()=>{H.code=code;H.peer=peer;setNet('');renderQR()});
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){peer.destroy();openPeer();return}
@@ -1135,19 +1142,26 @@ async function joinGame(){
 }
 function connectPlayer(){
   if(!window.Peer){$('#jMsg').textContent='인터넷 연결을 확인해 주세요.';$('#joinBtn').disabled=false;return}
-  $('#jMsg').textContent='방에 연결하는 중…';
+  const msg=t=>{const m=$('#jMsg');if(m)m.textContent=t};
+  P.tries=(P.tries||0)+1;
+  msg('1/3 접속 서버에 연결하는 중…');
   if(P.peer)try{P.peer.destroy()}catch(e){}
-  const peer=new Peer({debug:0});P.peer=peer;
-  const to=setTimeout(()=>{if(!P.joined){$('#jMsg').textContent='연결이 오래 걸려요. 코드와 와이파이를 확인하고 다시 눌러 주세요.';$('#joinBtn').disabled=false}},12000);
-  peer.on('open',()=>{
+  const peer=new Peer(PEER_OPT);P.peer=peer;P.stage=1;
+  const to=setTimeout(()=>{if(P.joined)return;
+    if(P.tries<2){connectPlayer();return}
+    msg(P.stage===1?'접속 서버에 닿지 않아요. 인터넷(와이파이/데이터)이 되는지 확인하고 다시 눌러 주세요.'
+      :'큰 화면과 직접 연결이 안 돼요. 학교 와이파이가 막고 있을 수 있어요. 와이파이를 끄고 데이터로 다시 눌러 보세요.');
+    const jb=$('#joinBtn');if(jb){jb.disabled=false;jb.classList.remove('hide')}P.tries=0},12000);
+  peer.on('open',()=>{P.stage=2;msg('2/3 방('+ROOM+')을 찾는 중…');
     const conn=peer.connect(PREFIX+ROOM,{reliable:true});P.conn=conn;
-    conn.on('open',()=>{clearTimeout(to);conn.send({t:'join',name:P.name,key:getKey()})});
+    setTimeout(()=>{if(!P.joined&&P.stage===2){P.stage=3;msg('3/3 큰 화면과 연결하는 중…')}},1500);
+    conn.on('open',()=>{clearTimeout(to);P.tries=0;conn.send({t:'join',name:P.name,key:getKey()})});
     conn.on('data',onMsg);
     conn.on('close',()=>{P.joined=false;showDisconnected()});
   });
-  peer.on('error',e=>{clearTimeout(to);$('#joinBtn').disabled=false;
-    $('#jMsg').textContent=e.type==='peer-unavailable'?'방 코드 '+ROOM+'를 찾을 수 없어요. 큰 화면의 QR을 다시 찍어 주세요.':'연결 오류('+e.type+'). 다시 시도해 주세요.';
-    if(P.joined)showDisconnected()});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(to);P.tries=0;$('#joinBtn').disabled=false;msg('방 코드 '+ROOM+'를 찾을 수 없어요. 큰 화면이 켜져 있는지 확인하고 QR을 다시 찍어 주세요.');return}
+    if(P.joined){showDisconnected();return}
+    msg('연결 오류('+e.type+'). 자동으로 다시 시도해요…')});
 }
 function showDisconnected(){
   P.renderKey='';const b=$('#pBody');b.innerHTML='';
