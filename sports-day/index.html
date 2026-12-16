@@ -253,7 +253,13 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
 .fb-cmd.ok{background:rgba(45,190,126,.35)}.fb-cmd.bad{background:rgba(255,61,85,.45)}
 .fb-time{width:100%;max-width:520px;height:10px;background:rgba(0,0,0,.25);border-radius:99px;overflow:hidden}.fb-time>div{height:100%;width:0;background:#fff}
 .fb-lives{font-size:20px;font-weight:800;letter-spacing:2px}
-.fb-flags{display:flex;gap:14px;width:100%;max-width:560px}
+.fb-flags{display:flex;gap:14px;width:100%;max-width:600px}
+.fb-col{flex:1;display:flex;flex-direction:column;gap:8px;border-radius:16px;padding:8px;border:3px solid #fff}
+.fb-col.blue{background:#2F6BFF}.fb-col.white{background:#fff;color:#0E1440;border-color:#0E1440}
+.fb-name{font-family:var(--display);font-size:24px;text-align:center}.fb-name span{font-family:Pretendard;font-size:13px;font-weight:800}
+.fb-ud{height:min(70px,16cqh);border-radius:12px;font-family:var(--display);font-size:24px;background:rgba(255,255,255,.2);color:inherit;border:2px solid currentColor;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.fb-col.white .fb-ud{background:rgba(14,20,64,.06)}
+.fb-ud.on{background:var(--gold)!important;color:#0E1440;border-color:#0E1440;transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .fb-btn{flex:1;height:min(150px,34cqh);border-radius:18px;font-family:var(--display);font-size:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 8px 0 rgba(0,0,0,.3);transition:transform .08s}
 .fb-btn span{font-family:Pretendard;font-size:15px;font-weight:800}
 .fb-btn.blue{background:#2F6BFF;color:#fff;border:4px solid #fff}.fb-btn.white{background:#fff;color:#0E1440;border:4px solid #0E1440}
@@ -666,7 +672,7 @@ function meRhythm(k){const p=ME.p;if(!p||!p.active||H.ev!=='rhythm'||H.phase!=='
 function meAct(a,fromSensor){if(a==='space'&&!fromSensor&&ME.mode==='sensor'&&MS.on)return;const p=ME.p;if(!p||!p.active||H.phase!=='play')return;const it=EVENTS[H.ev].input,g=p.g;
   if(a==='space'){if(it==='shake')meIn({k:'shake',d:1});else if(it==='blow')meIn({k:'blow',v:1.3})}
   if(it==='rhythm'&&a.startsWith('r'))meRhythm(+a[1]);
-  if(it==='flag'&&(a==='L'||a==='R')){const k=a==='L'?'b':'w';const nb={b:g.b,w:g.w};nb[k]=nb[k]?0:1;meIn({k:'flag',b:nb.b,w:nb.w})}
+  if(it==='flag'&&/^[bw][01]$/.test(a)){const nb={b:g.b,w:g.w};nb[a[0]]=+a[1];meIn({k:'flag',b:nb.b,w:nb.w})}
   if(it==='ox'&&(a==='L'||a==='R'))meIn({k:'ox',v:a==='L'?1:0});
   soloPanel()}
 function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const sensorOnly=ME.mode==='sensor'&&MS.on&&H.ev&&['shake','blow','tilt','ox'].includes(EVENTS[H.ev].input);const show=!!p&&H.ev&&['intro','countdown','play'].includes(H.phase)&&p.active&&!sensorOnly;
@@ -676,7 +682,7 @@ function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const sensor
   else if(it==='blow'){const mic=sens&&MS.an;hint=mic?'<b>마이크에 후~</b> 길게 부세요':'펌프 버튼이나 <b>스페이스바</b> 연타';btns=mic?[]:[['space','펌프']]}
   else if(it==='tilt'){hint=sens?'<b>폰을 핸들처럼 기울여</b> 조종':'◀ ▶ 버튼이나 <b>← →</b> 키를 누르고 있기';btns=sens?[]:[['tL','◀',ME.tilt<0],['tR','▶',ME.tilt>0]]}
   else if(it==='rhythm'){hint='화살표가 선에 닿을 때 <b>방향키</b>';btns=[['r0','←'],['r1','↓'],['r2','↑'],['r3','→']]}
-  else if(it==='flag'){hint='<b>←</b> 청기 / <b>→</b> 백기 (누를 때마다 올림↔내림)';btns=[['L','청기 '+(g.b?'▲':'▼'),!!g.b],['R','백기 '+(g.w?'▲':'▼'),!!g.w]];if(g.out)hint='탈락했어요. 다른 종목에서 다시 도전!'}
+  else if(it==='flag'){hint='청기 <b>W</b> 올려 / <b>S</b> 내려 · 백기 <b>↑</b> 올려 / <b>↓</b> 내려';btns=[['b1','청기 ▲',!!g.b],['b0','청기 ▼',!g.b],['w1','백기 ▲',!!g.w],['w0','백기 ▼',!g.w]];if(g.out)hint='탈락했어요. 다른 종목에서 다시 도전!'}
   else if(it==='ox'){hint=sens?'폰을 왼쪽(O)·오른쪽(X)으로 기울이거나 버튼':'<b>←</b> O / <b>→</b> X';btns=[['L','O',g.sel===1],['R','X',g.sel===0]]}
   const touch=matchMedia('(pointer:coarse)').matches;
   $('#soloHint').innerHTML=hint;
@@ -687,6 +693,7 @@ function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const sensor
 addEventListener('keydown',e=>{if(ROOM||!ME.p||(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))return;if(!H.ev||!['countdown','play'].includes(H.phase))return;
   const it=EVENTS[H.ev].input;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)meAct('space');return}
+  if(it==='flag'){const m={w:'b1',W:'b1',s:'b0',S:'b0',ArrowUp:'w1',ArrowDown:'w0'}[e.key];if(m){e.preventDefault();if(!e.repeat)meAct(m)}return}
   const dir={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key]||({q:'L',Q:'L',o:'L',O:'L',p:'R',P:'R',x:'R',X:'R'}[e.key]);if(!dir)return;e.preventDefault();
   if(it==='tilt'){if(dir==='L'||dir==='R'){ME.tilt=dir==='L'?-1:1;ME.man=true;soloPanel()}return}
   if(e.repeat)return;
@@ -1571,16 +1578,20 @@ function rgFrame(){
 const FB={b:0,w:0,lives:2,out:false,text:'',dur:3,at:0,last:null};
 function renderFlagPhone(b){
   b.innerHTML=`<div class="fb-cmd" id="fbCmd"></div><div class="fb-time"><div id="fbBar"></div></div><div class="fb-lives" id="fbLives"></div>
-   <div class="fb-flags"><button id="fbB" class="fb-btn blue" aria-label="청기">청기<span></span></button><button id="fbW" class="fb-btn white" aria-label="백기">백기<span></span></button></div>${pcHint('PC: ← 청기 / → 백기')}`;
-  [['#fbB','b'],['#fbW','w']].forEach(([id,k])=>{const el=$(id);const on=ev=>{ev.preventDefault();fbToggle(k)};el.addEventListener('touchstart',on,{passive:false});el.addEventListener('mousedown',on)});
+   <div class="fb-flags">
+     <div class="fb-col blue"><div class="fb-name">청기 <span id="fbBs"></span></div><button class="fb-ud" data-k="b" data-v="1" aria-label="청기 올려">▲ 올려</button><button class="fb-ud" data-k="b" data-v="0" aria-label="청기 내려">▼ 내려</button></div>
+     <div class="fb-col white"><div class="fb-name">백기 <span id="fbWs"></span></div><button class="fb-ud" data-k="w" data-v="1" aria-label="백기 올려">▲ 올려</button><button class="fb-ud" data-k="w" data-v="0" aria-label="백기 내려">▼ 내려</button></div>
+   </div>${pcHint('PC: 청기 W 올려 / S 내려 · 백기 ↑ 올려 / ↓ 내려')}`;
+  b.querySelectorAll('.fb-ud').forEach(el=>{const on=ev=>{ev.preventDefault();fbSet(el.dataset.k,+el.dataset.v)};el.addEventListener('touchstart',on,{passive:false});el.addEventListener('mousedown',on)});
   fbShow();
 }
-function fbToggle(k){if(P.st.ev!=='flag'||P.st.phase!=='play'||FB.out)return;FB[k]=FB[k]?0:1;vib(15);
+function fbSet(k,v){if(P.st.ev!=='flag'||P.st.phase!=='play'||FB.out)return;vib(15);if(FB[k]===v){fbShow();return}FB[k]=v;
   try{P.conn&&P.conn.open&&P.conn.send({t:'in',k:'flag',b:FB.b,w:FB.w})}catch(e){}fbShow()}
 function fbShow(judged){const c=$('#fbCmd');if(!c)return;
   c.textContent=FB.out?'탈락! 친구들을 응원해요':(FB.text||'지시를 기다려요…');c.className='fb-cmd'+(judged?(FB.last?' ok':' bad'):'');
   $('#fbLives').textContent=FB.out?'':'목숨 '+'♥'.repeat(Math.max(0,FB.lives))+'♡'.repeat(Math.max(0,2-FB.lives));
-  [['#fbB','b'],['#fbW','w']].forEach(([id,k])=>{const el=$(id);el.classList.toggle('up',!!FB[k]);el.querySelector('span').textContent=FB[k]?'올림 ▲':'내림 ▼';el.disabled=FB.out});
+  $('#fbBs').textContent=FB.b?'(올림)':'(내림)';$('#fbWs').textContent=FB.w?'(올림)':'(내림)';
+  document.querySelectorAll('.fb-ud').forEach(el=>{el.classList.toggle('on',FB[el.dataset.k]===+el.dataset.v);el.disabled=FB.out});
   const bar=$('#fbBar');if(bar&&!judged&&FB.at){bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition=`width ${FB.dur}s linear`;bar.style.width='0%'}
   if(judged){const b=$('#pBody');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}}
 /* ----- 폰: OX 퀴즈 ----- */
@@ -1645,7 +1656,7 @@ function oxShow(keepBar){const t=$('#oxText');if(!t)return;
   const bar=$('#oxBar');if(bar&&!keepBar&&OXP.asking){bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition=`width ${OXP.dur}s linear`;bar.style.width='0%'}
   if(bar&&!OXP.asking&&!keepBar){bar.style.transition='none';bar.style.width='0%'}}
 addEventListener('keydown',e=>{if(!ROOM||!P.joined||(e.target&&e.target.tagName==='INPUT')||e.repeat)return;const it=inputType();
-  if(it==='flag'){if(e.key==='ArrowLeft'||e.key==='q'||e.key==='Q'){e.preventDefault();fbToggle('b')}if(e.key==='ArrowRight'||e.key==='p'||e.key==='P'){e.preventDefault();fbToggle('w')}}
+  if(it==='flag'){const m={w:['b',1],W:['b',1],s:['b',0],S:['b',0],ArrowUp:['w',1],ArrowDown:['w',0]}[e.key];if(m){e.preventDefault();fbSet(m[0],m[1])}}
   if(it==='ox'&&P.mode!=='sensor'){if(e.key==='ArrowLeft'||e.key==='o'||e.key==='O'){e.preventDefault();oxPick(1)}if(e.key==='ArrowRight'||e.key==='x'||e.key==='X'){e.preventDefault();oxPick(0)}}});
 /* 조작 방식: 센서(흔들기·기울기·마이크) / 연타·버튼 — 학생이 직접 선택 */
 function sendMode(){try{P.conn&&P.conn.open&&P.conn.send({t:'mode',m:P.mode})}catch(e){}}
