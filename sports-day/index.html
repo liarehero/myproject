@@ -265,6 +265,12 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
 .ox-btn.o{color:#2F6BFF}.ox-btn.x{color:#FF3D55}
 .ox-btn.sel{outline:6px solid var(--gold);transform:translateY(-6px)}
 .ox-res{font-weight:800;font-size:18px;min-height:1.4em;padding:4px 12px;border-radius:10px}.ox-res.ok{background:rgba(45,190,126,.4)}.ox-res.bad{background:rgba(255,61,85,.45)}
+#solo{position:absolute;right:14px;bottom:14px;z-index:6;width:min(330px,30vw);background:rgba(10,15,51,.92);border:2px solid var(--gold);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5}
+#solo b{font-family:var(--display);font-weight:400;font-size:18px;color:var(--gold)}
+#soloHint{margin:4px 0 8px;color:var(--chalk)}
+#soloBtns{display:flex;flex-wrap:wrap;gap:6px}
+#soloBtns button{flex:1;min-width:52px;padding:10px 6px;border-radius:8px;background:var(--night2);border:1.5px solid var(--edge);font-weight:800;font-size:16px}
+#soloBtns button.on{background:var(--gold);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){#hBig{animation-duration:.01s}*{transition:none!important}}
 </style>
 </head>
@@ -277,6 +283,7 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
     <h1>우리반<br>폰 운동회</h1>
     <p>교실 큰 화면에 경기장을 띄우고, 각자 폰을 흔들고 불고 기울여서 청팀과 홍팀이 겨뤄요.</p>
     <button class="btn" id="hostBtn">큰 화면에 경기장 열기</button>
+    <button class="btn chalk" id="soloBtn">혼자 테스트하기 (폰 없이)</button>
     <div class="join-row">
       <input id="codeIn" inputmode="numeric" maxlength="4" placeholder="코드" aria-label="방 코드 4자리">
       <button class="btn chalk" id="goJoin">참가하기</button>
@@ -287,6 +294,7 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
 <!-- 호스트 -->
 <section id="host" class="screen hide">
   <canvas id="cv"></canvas>
+  <div id="solo" class="hide" aria-live="polite"><b>선생님 조작</b><div id="soloHint"></div><div id="soloBtns"></div></div>
   <div id="topbar"><button id="fsBtn">전체화면</button><button id="muteBtn">소리 끄기</button></div>
 
   <div id="lobby" class="ov">
@@ -315,6 +323,7 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
           <button class="btn sub" id="modeBtn" aria-pressed="false">경기 방식: 개인전</button>
           <button class="btn sub" id="oxEditBtn">OX 문제 편집</button>
           <button class="btn sub" id="shuffleBtn">팀 다시 나누기</button>
+          <button class="btn sub" id="meBtn">나도 참가 (키보드)</button>
           <button class="btn sub" id="botBtn">연습봇 4명 넣기</button>
           <button class="btn sub" id="botClr">연습봇 빼기</button>
         </div>
@@ -552,7 +561,8 @@ function sendPhase(p){
   send(p,{t:'phase',phase:H.phase,ev:H.ev,name:p.name,color:p.color,team:p.team,active:p.active,cd:Math.ceil(H.cd),
     res:p.res,pts:p.pts,score:p.score,relay:H.ev==='run'&&H.relay?1:0,legs:p.g&&p.g.legs,seed:H.ev==='rhythm'?H.seed:undefined,trank:(tot.findIndex(x=>x===p)+1),tn:tot.length,win:H.winTeam});
 }
-function broadcast(){H.players.forEach(sendPhase)}
+function broadcast(){H.players.forEach(sendPhase);if(typeof soloPanel==='function')soloPanel()}
+addEventListener('pointerup',()=>{if(!ROOM&&ME.tilt){ME.tilt=0;soloPanel()}});
 function totals(){return [...H.players.values()].filter(p=>p.on||p.score>0).sort((a,b)=>b.score-a.score)}
 
 /* ----- 로비 UI ----- */
@@ -575,6 +585,42 @@ function shuffleTeams(){
   const arr=[...H.players.values()].filter(p=>p.on);for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
   arr.forEach((p,i)=>p.team=i%2);renderLobby();broadcast();
 }
+/* ----- 혼자 테스트: 큰 화면 PC 키보드로 직접 참가 ----- */
+const ME={p:null,tilt:0,keys:{}};
+async function startSolo(){await startHost();addMe();if([...H.players.values()].filter(p=>p.bot).length<3)addBots()}
+function addMe(){if(ME.p&&H.players.get('local'))return;const c=teamCounts();ME.p=newPlayer('local','선생님',c[0]<=c[1]?0:1);ME.p.local=true;ME.p.color='#FFC93C';
+  const b=$('#meBtn');if(b){b.textContent='나 참가 중';b.disabled=true}renderLobby();soloPanel()}
+function meIn(m){if(ME.p&&ME.p.active)onInput(ME.p,Object.assign({t:'in'},m))}
+function meRhythm(k){const p=ME.p;if(!p||!p.active||H.ev!=='rhythm'||H.phase!=='play')return;const g=p.g;let best=-1,bd=9;
+  for(let i=Math.max(0,g.bi-2);i<H.chart.length;i++){const n=H.chart[i];if(n.t>H.t+.25)break;if(n.k!==k||g.js[i]!==undefined)continue;const d=Math.abs(n.t-H.t);if(d<bd){bd=d;best=i}}
+  if(best>=0&&bd<=.2){rgJudge(p,best,bd<=.09?2:1);SND.tone(bd<=.09?880:660,.06,'triangle',.08)}}
+function meAct(a){const p=ME.p;if(!p||!p.active||H.phase!=='play')return;const it=EVENTS[H.ev].input,g=p.g;
+  if(a==='space'){if(it==='shake')meIn({k:'shake',d:1});else if(it==='blow')meIn({k:'blow',v:1.3})}
+  if(it==='rhythm'&&a.startsWith('r'))meRhythm(+a[1]);
+  if(it==='flag'&&(a==='L'||a==='R')){const k=a==='L'?'b':'w';const nb={b:g.b,w:g.w};nb[k]=nb[k]?0:1;meIn({k:'flag',b:nb.b,w:nb.w})}
+  if(it==='ox'&&(a==='L'||a==='R'))meIn({k:'ox',v:a==='L'?1:0});
+  soloPanel()}
+function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const show=!!p&&H.ev&&['intro','countdown','play'].includes(H.phase)&&p.active;
+  el.classList.toggle('hide',!show);if(!show)return;const it=EVENTS[H.ev].input,g=p.g||{};let hint='',btns=[];
+  if(it==='shake'){hint=H.ev==='run'&&H.relay?'내 차례일 때 <b>스페이스바</b> 연타':'<b>스페이스바</b>를 연타하세요';btns=[['space','연타!']]}
+  else if(it==='blow'){hint='<b>스페이스바</b> = 펌프';btns=[['space','펌프']]}
+  else if(it==='tilt'){hint='<b>← →</b> 키를 누르고 있는 동안 조종';btns=[['tL','◀',ME.tilt<0],['tR','▶',ME.tilt>0]]}
+  else if(it==='rhythm'){hint='화살표가 선에 닿을 때 <b>방향키</b>';btns=[['r0','←'],['r1','↓'],['r2','↑'],['r3','→']]}
+  else if(it==='flag'){hint='<b>←</b> 청기 / <b>→</b> 백기 (누를 때마다 올림↔내림)';btns=[['L','청기 '+(g.b?'▲':'▼'),!!g.b],['R','백기 '+(g.w?'▲':'▼'),!!g.w]];if(g.out)hint='탈락했어요. 다른 종목에서 다시 도전!'}
+  else if(it==='ox'){hint='<b>←</b> O / <b>→</b> X';btns=[['L','O',g.sel===1],['R','X',g.sel===0]]}
+  $('#soloHint').innerHTML=hint;const box=$('#soloBtns');box.innerHTML='';
+  btns.forEach(([a,l,on])=>{const b=document.createElement('button');b.textContent=l;if(on)b.classList.add('on');
+    if(a==='tL'||a==='tR'){const v=a==='tL'?-1:1;b.onpointerdown=()=>{ME.tilt=v;soloPanel()};b.onpointerup=b.onpointerleave=()=>{if(ME.tilt===v)ME.tilt=0;soloPanel()}}
+    else b.onclick=()=>meAct(a);box.appendChild(b)})}
+addEventListener('keydown',e=>{if(ROOM||!ME.p||(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))return;if(!H.ev||!['countdown','play'].includes(H.phase))return;
+  const it=EVENTS[H.ev].input;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)meAct('space');return}
+  const dir={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key]||({q:'L',Q:'L',o:'L',O:'L',p:'R',P:'R',x:'R',X:'R'}[e.key]);if(!dir)return;e.preventDefault();
+  if(it==='tilt'){if(dir==='L'||dir==='R'){ME.tilt=dir==='L'?-1:1;soloPanel()}return}
+  if(e.repeat)return;
+  if(it==='rhythm'){meAct('r'+{L:0,D:1,U:2,R:3}[dir]);return}
+  if(dir==='L'||dir==='R')meAct(dir)});
+addEventListener('keyup',e=>{if(ROOM||!ME.p)return;if((e.key==='ArrowLeft'&&ME.tilt<0)||(e.key==='ArrowRight'&&ME.tilt>0)){ME.tilt=0;soloPanel()}});
 function addBots(){const nm=['다람','토리','콩이','보리','하늘','별이','구름','솔이','두부','나리','모카','초코'];
   for(let i=0;i<4;i++){const c=teamCounts();const k='bot'+(++H.botN);const p=newPlayer(k,nm[(H.botN-1)%nm.length]+(H.botN>12?H.botN:''),c[0]<=c[1]?0:1,true);p.skill=rnd(.75,1.15)}renderLobby()}
 function clearBots(){[...H.players.keys()].forEach(k=>{if(H.players.get(k).bot)H.players.delete(k)});renderLobby()}
@@ -649,6 +695,7 @@ function update(dt){
   H.t+=dt;H.tl=(H.limit||EVENTS[H.ev].time)-H.t;
   const ps=act();
   ps.forEach(p=>{if(p.bot)botInput(p,dt)});
+  if(ME.p&&ME.p.active&&H.ev==='sled')ME.p.g.tilt=ME.tilt;
   if(H.ev==='run'&&H.relay){
     H.rl.forEach((T,ti)=>{if(!T.m.length){T.fin=T.fin||-1;return}const v=T.d-T.disp;T.disp+=(Math.min(T.d,LEG)-T.disp)*Math.min(1,dt*6);T.anim+=dt*(2+v*3);T.spd=v;
       if(!T.fin&&T.d>=LEG){T.leg++;
@@ -1233,6 +1280,7 @@ $('#oxEditBtn').onclick=()=>{const ta=$('#oxTa');ta.value=oxText();const c=()=>{
 $('#oxSave').onclick=()=>{const v=$('#oxTa').value;if(!oxParse(v).length){$('#oxCnt').textContent='인식된 문제가 없어요. 끝에 | O 또는 | X를 붙였는지 확인하세요.';return}try{localStorage.setItem('urisports_ox',v)}catch(e){}setOv('#lobby')};
 $('#oxReset').onclick=()=>{$('#oxTa').value=OX_DEFAULT;$('#oxTa').oninput()};
 $('#oxClose').onclick=()=>setOv('#lobby');
+$('#meBtn').onclick=addMe;
 $('#botBtn').onclick=addBots;$('#botClr').onclick=clearBots;$('#shuffleBtn').onclick=shuffleTeams;
 $('#fsBtn').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
 $('#muteBtn').onclick=e=>{SND.mute=!SND.mute;e.target.textContent=SND.mute?'소리 켜기':'소리 끄기'};
@@ -1636,8 +1684,9 @@ if(ROOM.length===4){startPlayer();requestAnimationFrame(micLoop)}
 else{
   show('#home');drawBunting();
   $('#hostBtn').onclick=startHost;
+  $('#soloBtn').onclick=()=>{startSolo()};
   $('#goJoin').onclick=()=>{const c=$('#codeIn').value.replace(/\D/g,'');if(c.length===4)location.search='?room='+c;else $('#codeIn').focus()};
-  if(params.has('host'))startHost();
+  if(params.has('solo'))startSolo();else if(params.has('host'))startHost();
 }
 </script>
 </body>
