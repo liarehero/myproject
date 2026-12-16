@@ -271,6 +271,25 @@ body.land #pBody.rgmode .sv-mid{grid-column:1 / 3;grid-row:1}
 #soloBtns{display:flex;flex-wrap:wrap;gap:6px}
 #soloBtns button{flex:1;min-width:52px;padding:10px 6px;border-radius:8px;background:var(--night2);border:1.5px solid var(--edge);font-weight:800;font-size:16px}
 #soloBtns button.on{background:var(--gold);color:var(--ink)}
+@media (max-width:900px),(max-height:540px){
+  #lobby{overflow:auto;align-items:flex-start;padding:52px 10px 12px}
+  .lobby-in{grid-template-columns:1fr;gap:12px}.lobby-title{font-size:34px}
+  body.solo .ticket{display:none}
+  .flag{min-height:96px;padding:10px 12px 26px}.flag h3{font-size:22px}
+  .evbtn{padding:10px}.evbtn .en{font-size:16px}
+  .tools .btn{font-size:13px;padding:9px 12px}
+  .panel{padding:16px 18px}.intro h2{font-size:40px}.intro p{font-size:17px}
+  #hRank{width:40vw;top:62px}#hRank .hr{font-size:12px;padding:4px 8px}#hRank .hr:nth-child(n+5){display:none}
+  #hBanner{width:92vw;top:58px}#hbText{font-size:22px;padding:8px 12px}
+  #hTitle{font-size:16px;padding:6px 12px}#hTime{font-size:20px;min-width:70px}
+  #solo{left:8px;right:8px;bottom:8px;width:auto}#soloBtns button{padding:16px 6px;font-size:20px}
+  #topbar{top:6px;right:6px}#topbar button{padding:5px 8px;font-size:12px}
+  .res{max-height:94vh}.rlist{grid-template-columns:1fr}
+}
+@media (max-height:540px){
+  #solo{left:auto;right:8px;width:min(46vw,360px);padding:8px 10px;font-size:12px}#solo b{font-size:15px}#soloHint{margin:2px 0 6px}#soloBtns button{padding:10px 6px;font-size:17px}
+  #finOv{justify-content:center;padding:8px}#finOv .res{width:94vw}
+}
 @media (prefers-reduced-motion:reduce){#hBig{animation-duration:.01s}*{transition:none!important}}
 </style>
 </head>
@@ -562,7 +581,7 @@ function sendPhase(p){
     res:p.res,pts:p.pts,score:p.score,relay:H.ev==='run'&&H.relay?1:0,legs:p.g&&p.g.legs,seed:H.ev==='rhythm'?H.seed:undefined,trank:(tot.findIndex(x=>x===p)+1),tn:tot.length,win:H.winTeam});
 }
 function broadcast(){H.players.forEach(sendPhase);if(typeof soloPanel==='function')soloPanel()}
-addEventListener('pointerup',()=>{if(!ROOM&&ME.tilt){ME.tilt=0;soloPanel()}});
+addEventListener('pointerup',()=>{if(!ROOM&&ME.tilt){ME.tilt=0;ME.man=false;soloPanel()}});
 function totals(){return [...H.players.values()].filter(p=>p.on||p.score>0).sort((a,b)=>b.score-a.score)}
 
 /* ----- 로비 UI ----- */
@@ -586,8 +605,26 @@ function shuffleTeams(){
   arr.forEach((p,i)=>p.team=i%2);renderLobby();broadcast();
 }
 /* ----- 혼자 테스트: 큰 화면 PC 키보드로 직접 참가 ----- */
-const ME={p:null,tilt:0,keys:{}};
-async function startSolo(){await startHost();addMe();if([...H.players.values()].filter(p=>p.bot).length<3)addBots()}
+const ME={p:null,tilt:0,man:false,keys:{}};
+/* 폰에서 혼자 테스트: 이 폰의 흔들기·기울기·마이크를 선생님 캐릭터 조작에 연결 */
+const MS={on:false,armed:true,last:0,an:null,buf:null,lvl:0,flip:undefined,gRaw:undefined,tilt:0};
+function soloSensors(){const touch=matchMedia('(pointer:coarse)').matches;if(!touch)return;
+  (async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}
+    try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+    addEventListener('devicemotion',soloMotion);addEventListener('deviceorientation',e=>{if(e.gamma!=null)MS.gRaw=e.gamma});
+    try{SND.init();const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      const src=SND.ctx.createMediaStreamSource(st);MS.an=SND.ctx.createAnalyser();MS.an.fftSize=1024;src.connect(MS.an);MS.buf=new Float32Array(MS.an.fftSize)}catch(e){}
+    try{await navigator.wakeLock?.request('screen')}catch(e){}})();
+  try{const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const p=rq.call(el,{navigationUI:'hide'});p&&p.then&&p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}}
+function soloMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;if(!MS.on){MS.on=true;soloPanel()}
+  const mag=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z),now=performance.now();
+  if(MS.armed&&mag>16&&now-MS.last>140){MS.armed=false;MS.last=now;if(ME.p&&H.phase==='play'&&H.ev&&EVENTS[H.ev].input==='shake')meAct('space')}else if(mag<12)MS.armed=true;
+  if(MS.flip===undefined)MS.flip=IOS?-1:1;if(MS.gRaw!==undefined&&Math.abs(MS.gRaw)>12&&Math.abs(a.x)>2)MS.flip=Math.sign(-a.x)===Math.sign(MS.gRaw)?1:-1;
+  let ang=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);ang=((ang%360)+360)%360;
+  const r=ang*Math.PI/180,cx=(a.x*Math.cos(r)-a.y*Math.sin(r))*MS.flip;MS.tilt=clamp(-cx/9.8/.5,-1,1)}
+function soloMic(){if(!MS.an||!ME.p||!ME.p.active||H.phase!=='play'||H.ev!=='balloon')return;MS.an.getFloatTimeDomainData(MS.buf);let q=0;for(let i=0;i<MS.buf.length;i++)q+=MS.buf[i]*MS.buf[i];
+  MS.lvl+=(Math.sqrt(q/MS.buf.length)-MS.lvl)*.4;const v=Math.min(Math.max(0,MS.lvl-.045)*1.6,.5);if(v>0)meIn({k:'blow',v})}
+function startSolo(){soloSensors();document.body.classList.add('solo');return startHost().then(()=>{addMe();if([...H.players.values()].filter(p=>p.bot).length<3)addBots()})}
 function addMe(){if(ME.p&&H.players.get('local'))return;const c=teamCounts();ME.p=newPlayer('local','선생님',c[0]<=c[1]?0:1);ME.p.local=true;ME.p.color='#FFC93C';
   const b=$('#meBtn');if(b){b.textContent='나 참가 중';b.disabled=true}renderLobby();soloPanel()}
 function meIn(m){if(ME.p&&ME.p.active)onInput(ME.p,Object.assign({t:'in'},m))}
@@ -602,25 +639,26 @@ function meAct(a){const p=ME.p;if(!p||!p.active||H.phase!=='play')return;const i
   soloPanel()}
 function soloPanel(){const el=$('#solo');if(!el)return;const p=ME.p;const show=!!p&&H.ev&&['intro','countdown','play'].includes(H.phase)&&p.active;
   el.classList.toggle('hide',!show);if(!show)return;const it=EVENTS[H.ev].input,g=p.g||{};let hint='',btns=[];
-  if(it==='shake'){hint=H.ev==='run'&&H.relay?'내 차례일 때 <b>스페이스바</b> 연타':'<b>스페이스바</b>를 연타하세요';btns=[['space','연타!']]}
-  else if(it==='blow'){hint='<b>스페이스바</b> = 펌프';btns=[['space','펌프']]}
-  else if(it==='tilt'){hint='<b>← →</b> 키를 누르고 있는 동안 조종';btns=[['tL','◀',ME.tilt<0],['tR','▶',ME.tilt>0]]}
+  const sens=MS.on;
+  if(it==='shake'){hint=(H.ev==='run'&&H.relay?'내 차례일 때 ':'')+(sens?'<b>폰을 흔들거나</b> 버튼 연타':'<b>스페이스바</b>를 연타하세요');btns=[['space','연타!']]}
+  else if(it==='blow'){hint=MS.an?'<b>마이크에 후~</b> 불거나 펌프 버튼':'<b>스페이스바</b> = 펌프';btns=[['space','펌프']]}
+  else if(it==='tilt'){hint=sens?'<b>폰을 핸들처럼 기울여</b> 조종 (버튼도 가능)':'<b>← →</b> 키를 누르고 있는 동안 조종';btns=[['tL','◀',ME.tilt<0],['tR','▶',ME.tilt>0]]}
   else if(it==='rhythm'){hint='화살표가 선에 닿을 때 <b>방향키</b>';btns=[['r0','←'],['r1','↓'],['r2','↑'],['r3','→']]}
   else if(it==='flag'){hint='<b>←</b> 청기 / <b>→</b> 백기 (누를 때마다 올림↔내림)';btns=[['L','청기 '+(g.b?'▲':'▼'),!!g.b],['R','백기 '+(g.w?'▲':'▼'),!!g.w]];if(g.out)hint='탈락했어요. 다른 종목에서 다시 도전!'}
   else if(it==='ox'){hint='<b>←</b> O / <b>→</b> X';btns=[['L','O',g.sel===1],['R','X',g.sel===0]]}
   $('#soloHint').innerHTML=hint;const box=$('#soloBtns');box.innerHTML='';
   btns.forEach(([a,l,on])=>{const b=document.createElement('button');b.textContent=l;if(on)b.classList.add('on');
-    if(a==='tL'||a==='tR'){const v=a==='tL'?-1:1;b.onpointerdown=()=>{ME.tilt=v;soloPanel()};b.onpointerup=b.onpointerleave=()=>{if(ME.tilt===v)ME.tilt=0;soloPanel()}}
+    if(a==='tL'||a==='tR'){const v=a==='tL'?-1:1;b.onpointerdown=()=>{ME.tilt=v;ME.man=true;soloPanel()};b.onpointerup=b.onpointerleave=()=>{if(ME.tilt===v){ME.tilt=0;ME.man=false}soloPanel()}}
     else b.onclick=()=>meAct(a);box.appendChild(b)})}
 addEventListener('keydown',e=>{if(ROOM||!ME.p||(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))return;if(!H.ev||!['countdown','play'].includes(H.phase))return;
   const it=EVENTS[H.ev].input;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)meAct('space');return}
   const dir={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key]||({q:'L',Q:'L',o:'L',O:'L',p:'R',P:'R',x:'R',X:'R'}[e.key]);if(!dir)return;e.preventDefault();
-  if(it==='tilt'){if(dir==='L'||dir==='R'){ME.tilt=dir==='L'?-1:1;soloPanel()}return}
+  if(it==='tilt'){if(dir==='L'||dir==='R'){ME.tilt=dir==='L'?-1:1;ME.man=true;soloPanel()}return}
   if(e.repeat)return;
   if(it==='rhythm'){meAct('r'+{L:0,D:1,U:2,R:3}[dir]);return}
   if(dir==='L'||dir==='R')meAct(dir)});
-addEventListener('keyup',e=>{if(ROOM||!ME.p)return;if((e.key==='ArrowLeft'&&ME.tilt<0)||(e.key==='ArrowRight'&&ME.tilt>0)){ME.tilt=0;soloPanel()}});
+addEventListener('keyup',e=>{if(ROOM||!ME.p)return;if((e.key==='ArrowLeft'&&ME.tilt<0)||(e.key==='ArrowRight'&&ME.tilt>0)){ME.tilt=0;ME.man=false;soloPanel()}});
 function addBots(){const nm=['다람','토리','콩이','보리','하늘','별이','구름','솔이','두부','나리','모카','초코'];
   for(let i=0;i<4;i++){const c=teamCounts();const k='bot'+(++H.botN);const p=newPlayer(k,nm[(H.botN-1)%nm.length]+(H.botN>12?H.botN:''),c[0]<=c[1]?0:1,true);p.skill=rnd(.75,1.15)}renderLobby()}
 function clearBots(){[...H.players.keys()].forEach(k=>{if(H.players.get(k).bot)H.players.delete(k)});renderLobby()}
@@ -695,7 +733,8 @@ function update(dt){
   H.t+=dt;H.tl=(H.limit||EVENTS[H.ev].time)-H.t;
   const ps=act();
   ps.forEach(p=>{if(p.bot)botInput(p,dt)});
-  if(ME.p&&ME.p.active&&H.ev==='sled')ME.p.g.tilt=ME.tilt;
+  if(ME.p&&ME.p.active&&H.ev==='sled')ME.p.g.tilt=(ME.man||!MS.on)?ME.tilt:MS.tilt;
+  soloMic();
   if(H.ev==='run'&&H.relay){
     H.rl.forEach((T,ti)=>{if(!T.m.length){T.fin=T.fin||-1;return}const v=T.d-T.disp;T.disp+=(Math.min(T.d,LEG)-T.disp)*Math.min(1,dt*6);T.anim+=dt*(2+v*3);T.spd=v;
       if(!T.fin&&T.d>=LEG){T.leg++;
