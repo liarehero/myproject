@@ -464,19 +464,39 @@ const EVENTS={
   sled:{name:'펭귄 썰매',icon:'🛷',input:'tilt',time:75,how:'폰을 좌우로 기울여 나무를 피하고<br>물고기를 먹으면 슝~ 가속! 먼저 결승선 통과!'},
   rhythm:{name:'리듬 런',icon:'🎵',input:'rhythm',time:46,how:'음악에 맞춰 내려오는 화살표가 선에 닿는 순간<br>같은 화살표를 누르세요! 정확할수록 앞서 나가요.'}
 };
-EVENTS.flag={name:'청기 백기',icon:'🚩',input:'flag',time:150,how:'큰 화면의 지시를 듣고 폰의 청기·백기 버튼으로 깃발을 올리고 내리세요!<br>두 번 틀리면 탈락, 끝까지 살아남으면 승리!'};
+EVENTS.flag={name:'청기 백기',icon:'🚩',input:'flag',time:60,how:'지시는 <b>말로만</b> 나와요! 잘 듣고 청기·백기 버튼으로 따라 하세요.<br>말이 끝나는 순간 판정! 1분 동안 많이 맞힌 사람이 이겨요.'};
 EVENTS.ox={name:'OX 퀴즈 달리기',icon:'⭕',input:'ox',time:120,how:'문제를 보고 폰에서 O 또는 X를 고르세요.<br>맞히면 앞으로 한 칸! 가장 많이 맞힌 사람이 이겨요.'};
 const ORDER=['run','tug','balloon','sled','rhythm','flag','ox'];
 /* 청기백기 지시 만들기 */
-function fbCommand(cur){const F=['청기','백기'],K=['b','w'],t={b:cur.b,w:cur.w},r=Math.random(),i=Math.random()<.5?0:1,j=1-i,up=Math.random()<.5;let x;
-  if(r<.42){t[K[i]]=up?1:0;x=`${F[i]} ${up?'올려':'내려'}`}
-  else if(r<.58){x=`${F[i]} ${up?'올리지 마':'내리지 마'}`}
-  else if(r<.78){const u2=Math.random()<.5;t[K[j]]=u2?1:0;x=`${F[i]} ${cur[K[i]]?'내리지 말고':'올리지 말고'} ${F[j]} ${u2?'올려':'내려'}`}
-  else if(r<.89){t.b=t.w=up?1:0;x=`둘 다 ${up?'올려':'내려'}`}
-  else{t[K[i]]=up?1:0;t[K[j]]=up?0:1;x=`${F[i]} ${up?'올리고':'내리고'} ${F[j]} ${up?'내려':'올려'}`}
+function fbCommand(cur){const F=['청기','백기'],K=['b','w'],t={b:cur.b,w:cur.w},R=n=>Math.floor(Math.random()*n),i=R(2),j=1-i,up=Math.random()<.5,u2=Math.random()<.5;
+  const UP=['올려','들어','올려','올려'],NEG=[['올리지 마','내리지 마'],['올리지 말고','내리지 말고']];const ud=v=>v?UP[R(UP.length)]:'내려';let x;
+  switch(R(13)){
+    case 0:case 1:t[K[i]]=up?1:0;x=`${F[i]} ${ud(up)}`;break;                                   // 청기 올려
+    case 2:x=`${F[i]} ${NEG[0][up?0:1]}`;break;                                                    // 청기 올리지 마 (그대로)
+    case 3:t[K[j]]=u2?1:0;x=`${F[i]} ${NEG[1][up?0:1]} ${F[j]} ${ud(u2)}`;break;                    // 청기 올리지 말고 백기 내려
+    case 4:t.b=t.w=up?1:0;x=[`둘 다 ${ud(up)}`,`청기 백기 모두 ${up?'올려':'내려'}`][R(2)];break;     // 둘 다 올려
+    case 5:t[K[i]]=up?1:0;t[K[j]]=up?0:1;x=`${F[i]} ${up?'올리고':'내리고'} ${F[j]} ${up?'내려':'올려'}`;break;
+    case 6:t[K[i]]=up?0:1;x=`${F[i]} ${up?'올렸다 내려':'내렸다 올려'}`;break;                      // 청기 올렸다 내려
+    case 7:t[K[j]]=u2?1:0;x=`${F[i]}는 그대로, ${F[j]} ${ud(u2)}`;break;                            // 청기는 그대로, 백기 올려
+    case 8:t[K[i]]=up?0:1;x=`${F[i]} ${up?'올려':'내려'}, 가 아니라 ${up?'내려':'올려'}!`;break;      // 청기 올려, 가 아니라 내려
+    case 9:x=[`둘 다 그대로!`,`아무것도 하지 마!`,`청기 백기 둘 다 움직이지 마`][R(3)];break;
+    case 10:t[K[i]]=up?1:0;t[K[j]]=up?1:0;x=`${F[i]} ${up?'올리고':'내리고'} ${F[j]}도 ${up?'올려':'내려'}`;break;
+    case 11:t[K[j]]=u2?1:0;x=`${F[i]} 말고 ${F[j]} ${ud(u2)}`;break;                                  // 청기 말고 백기 올려
+    default:t[K[i]]=up?1:0;t[K[j]]=u2?1:0;x=`${F[j]} ${u2?'올리고':'내리고'}, ${F[i]} ${ud(up)}`;}
   return{text:x,target:t}}
+/* 지시를 말로만 읽고, 말이 끝나면 알려 줌 (음성이 안 되면 글자로 대신) */
+function ttsReady(){return !!window.speechSynthesis&&!SND.mute}
+function speakTimed(text,rate,onEnd,onNoAudio){let done=false,spoke=false;const fin=()=>{if(!done){done=true;onEnd()}};const est=.35+text.replace(/\s/g,'').length*.16/rate,t0=performance.now();
+  const noAudio=()=>{if(done)return;onNoAudio&&onNoAudio();const el=(performance.now()-t0)/1000;setTimeout(fin,Math.max(.2,est+.9-el)*1000)};
+  if(ttsReady()){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=rate;
+      const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;
+      u.onstart=()=>{spoke=true};
+      u.onend=()=>{const el=(performance.now()-t0)/1000;if(!spoke||el<est*.4)noAudio();else fin()};u.onerror=noAudio;speechSynthesis.speak(u)}catch(e){noAudio()}
+    setTimeout(()=>{if(!spoke)noAudio()},1500);setTimeout(fin,(est+2)*1000)}
+  else setTimeout(fin,(est+.9)*1000);
+  return est}
 /* OX 문제 은행 (로비에서 편집, 이 PC에 저장) */
-const OX_POOL=["지구는 태양 주위를 돈다|O", "바닷물은 짜다|O", "한글을 만든 왕은 세종대왕이다|O", "축구 경기에서 한 팀은 11명이 뛴다|O", "대한민국의 수도는 서울이다|O", "삼각형의 세 각을 더하면 180도다|O", "곤충인 꿀벌의 다리는 6개다|O", "태극기 가운데 원은 빨강과 파랑이다|O", "물은 1기압에서 100℃에 끓는다|O", "얼음은 물에 뜬다|O", "1년은 12달이다|O", "하루는 24시간이다|O", "1시간은 60분이다|O", "고래는 포유류다|O", "박쥐는 포유류다|O", "펭귄은 새다|O", "거북이는 파충류다|O", "개구리는 양서류다|O", "식물은 광합성으로 양분을 만든다|O", "성인의 뼈는 약 206개다|O", "달은 지구의 위성이다|O", "태양은 스스로 빛을 내는 별(항성)이다|O", "올림픽 오륜기의 고리는 5개다|O", "바이올린은 현악기다|O", "한반도에서 가장 높은 산은 백두산이다|O", "한라산은 제주도에 있다|O", "경주는 신라의 수도였다|O", "거북선은 이순신 장군과 관련이 깊다|O", "1m는 100cm다|O", "1kg은 1000g이다|O", "정사각형은 네 변의 길이가 모두 같다|O", "2는 짝수이면서 소수다|O", "빛은 소리보다 빠르다|O", "소리는 진공에서 전달되지 않는다|O", "자석의 같은 극끼리는 서로 밀어낸다|O", "사람의 심장은 방이 4개다|O", "남극에는 펭귄이 산다|O", "북극곰은 북극 지역에 산다|O", "지구에서 가장 넓은 바다는 태평양이다|O", "세계에서 면적이 가장 넓은 나라는 러시아다|O", "일본의 수도는 도쿄다|O", "프랑스의 수도는 파리다|O", "영국의 수도는 런던이다|O", "미국의 수도는 워싱턴 D.C.다|O", "중국의 수도는 베이징이다|O", "우리나라의 국화는 무궁화다|O", "애국가는 4절까지 있다|O", "훈민정음은 1443년에 창제되었다|O", "컴퓨터에서 두뇌 역할을 하는 장치는 CPU다|O", "1바이트는 8비트다|O", "엑셀에서 합계를 구하는 함수는 SUM이다|O", "키보드 단축키 Ctrl+C는 복사다|O", "키보드 단축키 Ctrl+Z는 실행 취소다|O", "모나리자는 레오나르도 다빈치가 그렸다|O", "베토벤은 작곡가다|O", "농구는 한 팀에 5명이 뛴다|O", "배구는 한 팀에 6명이 뛴다|O", "야구는 수비할 때 한 팀 9명이 나선다|O", "마라톤 완주 거리는 42.195km다|O", "하계 올림픽은 4년마다 열린다|O", "식물의 뿌리는 물을 흡수한다|O", "사람은 숨을 내쉴 때 이산화탄소를 내보낸다|O", "철은 자석에 붙는다|O", "물은 수소와 산소로 이루어져 있다|O", "지구는 약 하루에 한 바퀴 자전한다|O", "5만 원권 지폐에는 신사임당이 그려져 있다|O", "1만 원권 지폐에는 세종대왕이 그려져 있다|O", "1천 원권 지폐에는 퇴계 이황이 그려져 있다|O", "5천 원권 지폐에는 율곡 이이가 그려져 있다|O", "10원 동전에는 다보탑이 새겨져 있다|O", "100원 동전에는 이순신 장군이 새겨져 있다|O", "무지개는 보통 일곱 가지 색으로 나타낸다|O", "태양계에서 가장 큰 행성은 목성이다|O", "태양과 가장 가까운 행성은 수성이다|O", "지구는 태양계의 세 번째 행성이다|O", "문어의 다리는 8개다|O", "거미의 다리는 8개다|O", "정육면체의 면은 6개다|O", "1분은 60초다|O", "윤년의 2월은 29일까지 있다|O", "거미는 곤충이다|X", "펭귄은 하늘을 날 수 있다|X", "물은 0℃에서 끓는다|X", "고래는 물고기다|X", "박쥐는 새다|X", "사람의 심장은 방이 2개다|X", "1km는 100m다|X", "달은 스스로 빛을 낸다|X", "태양이 지구 주위를 돈다|X", "토끼는 알을 낳는다|X", "소금은 물에 전혀 녹지 않는다|X", "1시간은 100분이다|X", "일주일은 8일이다|X", "2월은 항상 31일까지 있다|X", "태양계에서 가장 큰 행성은 금성이다|X", "태양과 가장 가까운 행성은 지구다|X", "소리는 빛보다 빠르다|X", "거북이는 포유류다|X", "닭은 포유류다|X", "개구리는 파충류다|X", "3은 짝수다|X", "정삼각형의 한 각은 90도다|X", "1kg은 100g이다|X", "1m는 10cm다|X", "피카소는 작곡가다|X", "일본의 수도는 오사카다|X", "호주의 수도는 시드니다|X", "캐나다의 수도는 토론토다|X", "한라산은 강원도에 있다|X", "경주는 고구려의 수도였다|X", "세종대왕은 고려의 왕이다|X", "축구는 손으로 공을 던져 골을 넣는 경기다|X", "하계 올림픽은 매년 열린다|X", "오륜기의 고리는 7개다|X", "남극에는 북극곰이 산다|X", "바나나는 땅속에서 자란다|X", "식물은 밤에만 광합성을 한다|X", "쇠구슬은 물에 뜬다|X", "자석의 다른 극끼리는 서로 밀어낸다|X", "1바이트는 10비트다|X", "키보드 단축키 Ctrl+V는 잘라내기다|X", "엑셀에서 평균을 구하는 함수는 SUM이다|X", "미국의 수도는 뉴욕이다|X", "중국의 수도는 상하이다|X", "우리나라의 국화는 장미다|X", "1만 원권 지폐에는 이순신 장군이 그려져 있다|X", "100원 동전에는 세종대왕이 새겨져 있다|X", "50원 동전에는 다보탑이 새겨져 있다|X", "물은 질소와 산소로 이루어져 있다|X", "지구에서 가장 넓은 바다는 대서양이다|X", "세계에서 면적이 가장 넓은 나라는 중국이다|X", "마라톤 완주 거리는 약 10km다|X", "배구는 한 팀에 11명이 뛴다|X", "1년은 10달이다|X", "하루는 12시간이다|X", "달은 태양계의 행성이다|X", "모나리자는 고흐가 그렸다|X", "애국가는 2절까지만 있다|X", "문어의 다리는 10개다|X", "정육면체의 면은 8개다|X", "1분은 100초다|X", "얼음은 물에 가라앉는다|X"].map(l=>l.replace('|',' | ')).join('\n');
+const OX_POOL=["삼각형의 세 각을 더하면 180도다|O", "곤충인 꿀벌의 다리는 6개다|O", "고래는 포유류다|O", "박쥐는 포유류다|O", "거북이는 파충류다|O", "개구리는 양서류다|O", "성인의 뼈는 약 206개다|O", "태양은 스스로 빛을 내는 별(항성)이다|O", "올림픽 오륜기의 고리는 5개다|O", "바이올린은 현악기다|O", "한반도에서 가장 높은 산은 백두산이다|O", "경주는 신라의 수도였다|O", "거북선은 이순신 장군과 관련이 깊다|O", "2는 짝수이면서 소수다|O", "빛은 소리보다 빠르다|O", "소리는 진공에서 전달되지 않는다|O", "자석의 같은 극끼리는 서로 밀어낸다|O", "사람의 심장은 방이 4개다|O", "지구에서 가장 넓은 바다는 태평양이다|O", "세계에서 면적이 가장 넓은 나라는 러시아다|O", "미국의 수도는 워싱턴 D.C.다|O", "우리나라의 국화는 무궁화다|O", "애국가는 4절까지 있다|O", "훈민정음은 1443년에 창제되었다|O", "컴퓨터에서 두뇌 역할을 하는 장치는 CPU다|O", "1바이트는 8비트다|O", "엑셀에서 합계를 구하는 함수는 SUM이다|O", "키보드 단축키 Ctrl+C는 복사다|O", "키보드 단축키 Ctrl+Z는 실행 취소다|O", "모나리자는 레오나르도 다빈치가 그렸다|O", "베토벤은 작곡가다|O", "농구는 한 팀에 5명이 뛴다|O", "배구는 한 팀에 6명이 뛴다|O", "야구는 수비할 때 한 팀 9명이 나선다|O", "마라톤 완주 거리는 42.195km다|O", "하계 올림픽은 4년마다 열린다|O", "사람은 숨을 내쉴 때 이산화탄소를 내보낸다|O", "철은 자석에 붙는다|O", "물은 수소와 산소로 이루어져 있다|O", "지구는 약 하루에 한 바퀴 자전한다|O", "5만 원권 지폐에는 신사임당이 그려져 있다|O", "1만 원권 지폐에는 세종대왕이 그려져 있다|O", "5천 원권 지폐에는 율곡 이이가 그려져 있다|O", "10원 동전에는 다보탑이 새겨져 있다|O", "100원 동전에는 이순신 장군이 새겨져 있다|O", "무지개는 보통 일곱 가지 색으로 나타낸다|O", "태양계에서 가장 큰 행성은 목성이다|O", "태양과 가장 가까운 행성은 수성이다|O", "지구는 태양계의 세 번째 행성이다|O", "문어의 다리는 8개다|O", "거미의 다리는 8개다|O", "정육면체의 면은 6개다|O", "윤년의 2월은 29일까지 있다|O", "사람의 심장은 방이 2개다|X", "달은 스스로 빛을 낸다|X", "소금은 물에 전혀 녹지 않는다|X", "태양계에서 가장 큰 행성은 금성이다|X", "태양과 가장 가까운 행성은 지구다|X", "소리는 빛보다 빠르다|X", "거북이는 포유류다|X", "개구리는 파충류다|X", "정삼각형의 한 각은 90도다|X", "피카소는 작곡가다|X", "호주의 수도는 시드니다|X", "캐나다의 수도는 토론토다|X", "경주는 고구려의 수도였다|X", "하계 올림픽은 매년 열린다|X", "오륜기의 고리는 7개다|X", "식물은 밤에만 광합성을 한다|X", "쇠구슬은 물에 뜬다|X", "자석의 다른 극끼리는 서로 밀어낸다|X", "1바이트는 10비트다|X", "키보드 단축키 Ctrl+V는 잘라내기다|X", "엑셀에서 평균을 구하는 함수는 SUM이다|X", "미국의 수도는 뉴욕이다|X", "중국의 수도는 상하이다|X", "우리나라의 국화는 장미다|X", "1만 원권 지폐에는 이순신 장군이 그려져 있다|X", "100원 동전에는 세종대왕이 새겨져 있다|X", "50원 동전에는 다보탑이 새겨져 있다|X", "물은 질소와 산소로 이루어져 있다|X", "지구에서 가장 넓은 바다는 대서양이다|X", "세계에서 면적이 가장 넓은 나라는 중국이다|X", "마라톤 완주 거리는 약 10km다|X", "배구는 한 팀에 11명이 뛴다|X", "달은 태양계의 행성이다|X", "모나리자는 고흐가 그렸다|X", "애국가는 2절까지만 있다|X", "문어의 다리는 10개다|X", "정육면체의 면은 8개다|X", "사람 몸에서 가장 큰 장기는 피부다|O", "문어의 심장은 3개다|O", "상어는 뼈가 물렁한 연골어류다|O", "기린의 목뼈 개수는 사람과 같은 7개다|O", "소의 위는 4개의 방으로 나뉜다|O", "금성은 태양계에서 가장 뜨거운 행성이다|O", "화성은 '붉은 행성'이라고 불린다|O", "햇빛이 지구까지 오는 데 약 8분이 걸린다|O", "다이아몬드는 탄소로 이루어져 있다|O", "물은 4℃일 때 밀도가 가장 크다|O", "번개가 친 뒤 천둥소리가 늦게 들리는 건 빛이 소리보다 빠르기 때문이다|O", "고구마는 뿌리, 감자는 줄기가 자란 것이다|O", "남한에서 가장 긴 강은 낙동강이다|O", "측우기는 세종 때 만들어졌다|O", "팔만대장경은 해인사에 보관되어 있다|O", "고려를 세운 사람은 왕건이다|O", "조선을 세운 사람은 이성계다|O", "3·1 운동은 1919년에 일어났다|O", "올림픽 금메달은 순금으로 만들지 않는다|O", "축구 월드컵은 4년마다 열린다|O", "일반 피아노 건반은 88개다|O", "엑셀에서 수식은 = 기호로 시작한다|O", "컴퓨터의 RAM은 전원이 꺼지면 내용이 지워진다|O", "HTML은 웹 페이지를 만드는 마크업 언어다|O", "대한민국 국회의원 임기는 4년이다|O", "대한민국 대통령 임기는 5년 단임이다|O", "우리나라 선거에서 투표는 만 18세부터 할 수 있다|O", "사람의 정상 체온은 약 36.5℃다|O", "적혈구는 몸속에서 산소를 운반한다|O", "나뭇잎이 초록색인 것은 엽록소 때문이다|O", "소리는 공기보다 물에서 더 빨리 전달된다|O", "무지개의 가장 바깥쪽 색은 빨간색이다|O", "박쥐는 초음파로 주변을 파악한다|O", "벌새는 뒤로도 날 수 있다|O", "낙타의 혹에는 주로 지방이 저장되어 있다|O", "사람은 뇌의 10%만 사용한다|X", "만리장성은 우주에서 맨눈으로 보인다|X", "번개는 같은 곳에 두 번 떨어지지 않는다|X", "타조는 위험하면 모래에 머리를 묻는다|X", "투우의 소는 빨간색을 보고 흥분한다|X", "달의 뒷면은 햇빛을 전혀 받지 못한다|X", "계절이 생기는 가장 큰 이유는 지구와 태양 사이 거리가 변하기 때문이다|X", "화성에는 위성이 없다|X", "목성은 암석으로 된 행성이다|X", "토성만 고리를 가진 행성이다|X", "상어는 포유류다|X", "고래는 아가미로 숨을 쉰다|X", "문어의 피는 빨간색이다|X", "기린의 목뼈는 사람보다 훨씬 많다|X", "다이아몬드는 규소로 이루어져 있다|X", "조선을 세운 사람은 왕건이다|X", "3·1 운동은 1945년에 일어났다|X", "측우기는 고려 시대에 만들어졌다|X", "팔만대장경은 불국사에 보관되어 있다|X", "대한민국 대통령 임기는 4년이다|X", "우리나라 부가가치세 기본 세율은 20%다|X", "엑셀에서 수식은 # 기호로 시작한다|X", "컴퓨터의 RAM은 전원이 꺼져도 내용이 남는다|X", "축구 월드컵은 2년마다 열린다|X", "무지개의 가장 바깥쪽 색은 보라색이다|X", "낙타의 혹에는 물이 가득 들어 있다|X", "남한에서 가장 긴 강은 한강이다|X", "햇빛이 지구까지 오는 데 약 1초가 걸린다|X", "달에서는 공기가 있어 소리가 잘 들린다|X"].map(l=>l.replace('|',' | ')).join('\n');
 const OX_DEFAULT=OX_POOL;
 function oxParse(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*)[|\/]\s*([OoXx○×])\s*$/);if(!m||!m[1].trim())return null;return{q:m[1].trim().slice(0,90),a:/[Oo○]/.test(m[2])?1:0}}).filter(Boolean)}
 function oxCustom(){try{return localStorage.getItem('urisports_ox')||''}catch(e){return ''}}
@@ -729,7 +749,7 @@ function initG(k,p){
   if(k==='run')return{d:0,disp:0,fin:0,leg:0};
   if(k==='tug')return{acc:0,rate:0};
   if(k==='balloon')return{air:0,disp:0,fin:0};
-  if(k==='flag')return{b:0,w:0,lives:2,out:0,ok:0,outR:0,fj:0,fjT:0};
+  if(k==='flag')return{b:0,w:0,out:0,ok:0,miss:0,fj:0,fjT:0};
   if(k==='ox')return{sel:-1,ok:0,sum:0,lockT:0,disp:0,res:-1};
   if(k==='rhythm')return{score:0,combo:0,maxc:0,js:{},bi:0,actN:0,act:null,per:0,good:0,miss:0};
   if(k==='sled')return{x:rnd(.3,.7),y:0,v:0,tilt:0,crash:0,boost:0,fin:0,got:new Set(),trail:[]};
@@ -799,10 +819,9 @@ function update(dt){
     if(ps.every(p=>p.g.fin)||H.tl<=0)endEvent();
   }else if(H.ev==='flag'){
     const F=H.fb;F.tm-=dt;
-    if(F.st==='cmd'){F.el+=dt;ps.forEach(p=>{const g=p.g;if(p.bot&&!g.out&&!g.bdone&&F.el>=g.bt){g.bdone=1;if(g.bok){g.b=F.target.b;g.w=F.target.w}else{g.b=1-F.target.b;g.w=F.target.w}}})}
+    if(F.st==='cmd'||F.st==='grace'){F.el+=dt;ps.forEach(p=>{const g=p.g;if(p.bot&&!g.out&&!g.bdone&&F.el>=g.bt){g.bdone=1;if(g.bok){g.b=F.target.b;g.w=F.target.w}else{g.b=1-F.target.b;g.w=F.target.w}}})}
     if(F.tm<=0){if(F.st==='gap')fbIssue();else fbJudge()}
-    const alive=ps.filter(p=>!p.g.out);
-    if(F.st==='gap'&&((ps.length>1&&alive.length<=1)||alive.length===0||F.round>=25)||H.tl<=0){endEvent();return}
+    if((F.st==='gap'&&H.tl<=0)||H.tl<=-4){endEvent();return}
   }else if(H.ev==='ox'){
     const O=H.ox;O.tm-=dt;
     if(O.st==='ask')ps.forEach(p=>{const g=p.g;if(p.bot&&!g.bdone&&H.t-O.askT>=g.bt){g.bdone=1;g.sel=g.bok?O.q.a:1-O.q.a;g.lockT=H.t-O.askT}});
@@ -835,20 +854,22 @@ function update(dt){
   // 개인 진행상황 전송
   H.lastSend+=dt;if(H.lastSend>(H.ev==='sled'?.1:.2)){H.lastSend=0;sendProgress()}
 }
-function fbIssue(){const F=H.fb,c=fbCommand(F.target);F.target=c.target;F.text=c.text;F.st='cmd';F.el=0;F.id++;
-  const dur=Math.max(1.2,2.4-F.round*.06);F.dur=dur;F.tm=dur+.3;speak(c.text);
-  act().forEach(p=>{const g=p.g;g.bdone=0;g.bt=rnd(.4,Math.min(1.4,dur-.2));g.bok=Math.random()<clamp(.9*(p.skill||1),0,.97);if(!g.out)send(p,{t:'cmd',id:F.id,text:c.text,dur})})}
+function fbIssue(){const F=H.fb,c=fbCommand(F.target);F.target=c.target;F.text=c.text;F.st='cmd';F.el=0;F.id++;const id=F.id;
+  F.audio=ttsReady();const rate=Math.min(1.75,1.2+F.round*.03);
+  const est=speakTimed(c.text,rate,()=>{if(H.fb===F&&F.st==='cmd'&&F.id===id){F.st='grace';F.tm=.35}},()=>{if(H.fb!==F||F.id!==id||!F.audio)return;F.audio=false;F.el=0;act().forEach(p=>{if(!p.g.out)send(p,{t:'cmd',id,audio:false,text:c.text,dur:F.dur})})});
+  F.dur=est;F.tm=est+3;
+  act().forEach(p=>{const g=p.g;g.bdone=0;g.bt=rnd(est*.45,est+.15);g.bok=Math.random()<clamp(.88*(p.skill||1),0,.96);if(!g.out)send(p,{t:'cmd',id,audio:F.audio,text:F.audio?'':c.text,dur:est})})}
 function fbJudge(){const F=H.fb;F.round++;F.st='gap';F.tm=1.6;let miss=0;
   act().forEach(p=>{const g=p.g;if(g.out)return;const ok=g.b===F.target.b&&g.w===F.target.w;g.fj=ok?1:2;g.fjT=.9;
-    if(ok)g.ok++;else{miss++;g.lives--;if(g.lives<=0){g.out=++F.outN;g.outR=F.round}}
-    send(p,{t:'judge',ok,lives:Math.max(0,g.lives),out:!!g.out})});
+    if(ok)g.ok++;else{miss++;g.miss++}
+    send(p,{t:'judge',ok,score:g.ok,miss:g.miss,text:F.text})});
   if(miss)SND.bonk();else SND.ding()}
 function rgJudge(p,n,j){const g=p.g;if(g.js[n]!==undefined)return;g.js[n]=j;
   if(j===2){g.combo++;g.per++;g.score+=100+Math.min(g.combo,50)*2}else if(j===1){g.combo++;g.good++;g.score+=60}else{g.combo=0;g.miss++}
   g.maxc=Math.max(g.maxc,g.combo);g.act={n,k:H.chart[n].k,j};g.actN++}
 function rlRunner(T){return T.m.length?T.m[Math.min(T.leg,T.L-1)%T.m.length]:null}
 function progOf(p){const g=p.g;
-  if(H.ev==='flag')return g.out?clamp(g.out/100,0,.45):clamp(.5+g.lives*.2+Math.min(g.ok,99)*.0005,0,1);
+  if(H.ev==='flag')return clamp((g.ok+.5/(1+g.miss))/25,0,1);
   if(H.ev==='ox'){const N=H.ox.qs.length||1;return clamp((g.ok+(g.ok?.5*(1-g.sum/(g.ok*10)):0))/(N+.6),0,1)}
   if(H.ev==='run'&&H.relay){const T=H.rl[p.team];return clamp((T.leg*LEG+Math.min(T.d,LEG))/(T.L*LEG),0,1)}
   if(H.ev==='rhythm')return clamp(g.score/(H.chart.length*150),0,1);
@@ -878,7 +899,7 @@ function endEvent(){
     r.forEach(p=>{p.pts=H.winTeam<0?5:(p.team===H.winTeam?8:3);p.res={rank:H.winTeam<0?0:(p.team===H.winTeam?1:2),rec:''};p.score+=p.pts});
   }else{
     r.forEach((p,i)=>{p.pts=PTS[i]??1;const g=p.g;
-      const rec=k==='flag'?(g.out?g.outR+'라운드 탈락':'끝까지 생존 ♥'+g.lives):k==='ox'?g.ok+'/'+H.ox.qs.length+' 정답':k==='rhythm'?g.score+'점 · 최대 '+g.maxc+'콤보':g.fin?g.fin.toFixed(2)+'초':(k==='run'?Math.floor(g.d)+'m':k==='balloon'?Math.floor(g.air)+'%':Math.floor(g.y/H.sled.L*100)+'%');
+      const rec=k==='flag'?g.ok+'개 성공 · 실수 '+g.miss:k==='ox'?g.ok+'/'+H.ox.qs.length+' 정답':k==='rhythm'?g.score+'점 · 최대 '+g.maxc+'콤보':g.fin?g.fin.toFixed(2)+'초':(k==='run'?Math.floor(g.d)+'m':k==='balloon'?Math.floor(g.air)+'%':Math.floor(g.y/H.sled.L*100)+'%');
       p.res={rank:i+1,rec};p.score+=p.pts});
   }
   SND.fan();bigText('경기 종료!','end');
@@ -1341,7 +1362,7 @@ function render3D(dt,t){
 
 /* ----- HUD (HTML) ----- */
 function bannerUpdate(){const b=$('#hBanner');if(!b)return;let txt='',frac=-1,cls='';
-  if(H.phase==='play'&&H.ev==='flag'&&H.fb){const F=H.fb;if(F.st==='cmd'){txt=F.text;frac=clamp(1-F.el/F.dur,0,1)}else if(F.round>0){txt=F.text;cls='done'}}
+  if(H.phase==='play'&&H.ev==='flag'&&H.fb){const F=H.fb;if(F.st==='cmd'||F.st==='grace'){if(F.audio){txt='🎧 잘 듣고 따라 하세요!'}else{txt=F.text;frac=clamp(1-F.el/F.dur,0,1)}}else if(F.round>0){txt='방금 지시: '+F.text;cls='done'}}
   if(H.phase==='play'&&H.ev==='ox'&&H.ox&&H.ox.q){const O=H.ox;if(O.st==='ask'){txt='Q'+(O.i+1)+'. '+O.q.q;frac=clamp(1-(H.t-O.askT)/O.dur,0,1)}else if(O.st==='rev'){txt='정답은 '+(O.q.a?'O':'X')+'!';cls=O.q.a?'o':'x'}}
   b.classList.toggle('hide',!txt);if(!txt)return;if($('#hbText').textContent!==txt)$('#hbText').textContent=txt;b.className=cls;$('#hbBar').style.width=frac<0?'0':(frac*100)+'%'}
 function hudUpdate(){
@@ -1354,7 +1375,7 @@ function hudUpdate(){
     d.querySelector('span').textContent=T.fin?'':Math.min(T.leg+1,T.L)+'/'+T.L+'번 · '+Math.floor(T.d)+'m';box.appendChild(d)});return}
   if(H.ev==='tug'){[0,1].forEach(i=>{const d=document.createElement('div');d.className='hr';d.innerHTML=`<i style="background:${TEAM[i].c}"></i><b></b><span></span>`;d.querySelector('b').textContent=TEAM[i].name;d.querySelector('span').textContent='힘 '+H.F[i].toFixed(1);box.appendChild(d)});return}
   liveRank().slice(0,8).forEach((p,i)=>{const d=document.createElement('div');d.className='hr';
-    const rec=H.ev==='flag'?(p.g.out?'탈락':'♥'.repeat(Math.max(0,p.g.lives))):H.ev==='ox'?p.g.ok+'개 정답':H.ev==='rhythm'?p.g.score+'점':p.g.fin?p.g.fin.toFixed(1)+'초':(H.ev==='run'?Math.floor(p.g.d)+'m':Math.floor(progOf(p)*100)+'%');
+    const rec=H.ev==='flag'?p.g.ok+'점':H.ev==='ox'?p.g.ok+'개 정답':H.ev==='rhythm'?p.g.score+'점':p.g.fin?p.g.fin.toFixed(1)+'초':(H.ev==='run'?Math.floor(p.g.d)+'m':Math.floor(progOf(p)*100)+'%');
     d.innerHTML=`<em>${i+1}</em><i></i><b></b><span></span>`;d.querySelector('i').style.background=p.color;d.querySelector('i').style.boxShadow='0 0 0 3px '+TEAM[p.team].c;d.querySelector('b').textContent=p.name;d.querySelector('span').textContent=rec;box.appendChild(d)});
 }
 function bigText(s,cls){const b=$('#hBig');b.textContent=s;b.className=cls||'';b.style.animation='none';void b.offsetWidth;b.style.animation=''}
@@ -1464,8 +1485,8 @@ function onMsg(m){
     renderPlayer();return}
   if(m.t==='me'){const was=P.me&&P.me.rl&&P.me.rl.me;if(m.rl&&!!m.rl.me!==!!was){P.me=m;P.renderKey='';renderPlayer()}P.me=m;if(m.s){if(!PV.srv){PV.x=m.s[0];PV.y=m.s[1]}}if(m.s)PV.srv={x:m.s[0],y:m.s[1],v:m.s[2],cr:m.s[3],bo:m.s[4],o:m.o,at:performance.now()};updateLive();return}
   if(m.t==='course'){pvCourse(m);return}
-  if(m.t==='cmd'){FB.text=m.text;FB.dur=m.dur;FB.at=performance.now();fbShow();return}
-  if(m.t==='judge'){FB.lives=m.lives;FB.out=m.out;FB.last=m.ok;vib(m.ok?30:[200,60,200]);fbShow(true);return}
+  if(m.t==='cmd'){FB.audio=!!m.audio;FB.text=m.text;FB.dur=m.dur;FB.at=performance.now();FB.judged=false;fbShow();return}
+  if(m.t==='judge'){FB.score=m.score;FB.miss=m.miss;FB.last=m.ok;FB.said=m.text||'';FB.judged=true;vib(m.ok?30:[200,60,200]);fbShow(true);return}
   if(m.t==='q'){OXP.text=m.text;OXP.n=m.n;OXP.N=m.N;OXP.dur=m.dur;OXP.at=performance.now();OXP.sel=-1;OXP.rev=null;OXP.asking=true;oxShow();vib(40);return}
   if(m.t==='rev'){OXP.rev=m;OXP.revAt=performance.now();OXP.asking=false;vib(m.ok?[40,40,40]:[220]);oxShow();return}
   if(m.t==='baton'){vib([300,80,300]);return}
@@ -1575,7 +1596,7 @@ function rgFrame(){
   if(RG.combo>=3){g.textAlign='center';g.font=`400 ${Math.round(w*.08)}px 'Black Han Sans',sans-serif`;g.fillStyle='rgba(255,255,255,.9)';g.fillText(RG.combo+' 콤보',w/2,h*.42+w*.1)}
 }
 /* ----- 폰: 청기백기 ----- */
-const FB={b:0,w:0,lives:2,out:false,text:'',dur:3,at:0,last:null};
+const FB={b:0,w:0,score:0,miss:0,out:false,text:'',dur:3,at:0,last:null};
 function renderFlagPhone(b){
   b.innerHTML=`<div class="fb-cmd" id="fbCmd"></div><div class="fb-time"><div id="fbBar"></div></div><div class="fb-lives" id="fbLives"></div>
    <div class="fb-flags">
@@ -1588,11 +1609,11 @@ function renderFlagPhone(b){
 function fbSet(k,v){if(P.st.ev!=='flag'||P.st.phase!=='play'||FB.out)return;vib(15);if(FB[k]===v){fbShow();return}FB[k]=v;
   try{P.conn&&P.conn.open&&P.conn.send({t:'in',k:'flag',b:FB.b,w:FB.w})}catch(e){}fbShow()}
 function fbShow(judged){const c=$('#fbCmd');if(!c)return;
-  c.textContent=FB.out?'탈락! 친구들을 응원해요':(FB.text||'지시를 기다려요…');c.className='fb-cmd'+(judged?(FB.last?' ok':' bad'):'');
-  $('#fbLives').textContent=FB.out?'':'목숨 '+'♥'.repeat(Math.max(0,FB.lives))+'♡'.repeat(Math.max(0,2-FB.lives));
+  c.textContent=FB.out?'탈락! 친구들을 응원해요':judged||FB.judged?(FB.last?'통과! ':'틀렸어요! ')+(FB.said?'“'+FB.said+'”':''):FB.audio?'🎧 잘 듣고 따라 하세요!':(FB.text||'지시를 기다려요…');c.className='fb-cmd'+(judged?(FB.last?' ok':' bad'):'');
+  $('#fbLives').textContent='점수 '+(FB.score||0)+' · 실수 '+(FB.miss||0);
   $('#fbBs').textContent=FB.b?'(올림)':'(내림)';$('#fbWs').textContent=FB.w?'(올림)':'(내림)';
   document.querySelectorAll('.fb-ud').forEach(el=>{el.classList.toggle('on',FB[el.dataset.k]===+el.dataset.v);el.disabled=FB.out});
-  const bar=$('#fbBar');if(bar&&!judged&&FB.at){bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition=`width ${FB.dur}s linear`;bar.style.width='0%'}
+  const bar=$('#fbBar');if(bar)bar.parentNode.style.visibility=FB.audio?'hidden':'visible';if(bar&&!judged&&FB.at&&!FB.audio){bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition=`width ${FB.dur}s linear`;bar.style.width='0%'}
   if(judged){const b=$('#pBody');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}}
 /* ----- 폰: OX 퀴즈 ----- */
 const OXP={text:'',n:0,N:0,dur:9,at:0,sel:-1,rev:null,asking:false};
@@ -1672,7 +1693,7 @@ function renderPlayer(){
   if(s.ev==='sled'&&s.active&&['intro','countdown','play'].includes(s.phase)&&pvReady()){renderSledPhone(s,b);return}
   pvDetach();b.classList.remove('rgmode');b.classList.remove('oxmode');if(OV.cv&&OV.cv.parentNode&&!(s.ev==='ox'&&s.phase==='play'))OV.cv.parentNode.removeChild(OV.cv);
   if(s.ev==='rhythm'&&s.active&&['intro','countdown','play'].includes(s.phase)){rgSetup(s.seed);renderRhythmPhone(s,b);return}
-  if(s.ev==='flag'&&s.phase==='intro'){FB.b=0;FB.w=0;FB.lives=2;FB.out=false;FB.text='';FB.last=null}
+  if(s.ev==='flag'&&s.phase==='intro'){FB.b=0;FB.w=0;FB.score=0;FB.miss=0;FB.out=false;FB.text='';FB.last=null}
   if(s.ev==='ox'&&s.phase==='intro'){OXP.text='';OXP.sel=-1;OXP.rev=null;OXP.asking=false}
   if(s.ev==='flag'&&s.active&&s.phase==='play'){renderFlagPhone(b);return}
   if(s.ev==='ox'&&s.active&&s.phase==='play'){renderOxPhone(b);return}
