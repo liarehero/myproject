@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5.0.0/index.css">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
@@ -291,6 +292,8 @@ body.land #pBody.oxmode .ox-btn{height:min(110px,30cqh);font-size:56px}
 .pad.cue{background:none;box-shadow:none;color:#fff;font-size:56px;aspect-ratio:auto;width:auto;padding:10px}
 .pad.cue small{color:#fff;opacity:.9}
 .ox-btns.ind .ox-btn{pointer-events:none;opacity:.55}.ox-btns.ind .ox-btn.sel{opacity:1}
+.inapp{position:fixed;inset:0;z-index:50;background:var(--night);display:grid;place-items:center;padding:24px;text-align:center}
+.inapp h2{font-family:var(--display);font-weight:400;font-size:30px;margin-bottom:10px}.inapp p{line-height:1.6;margin-bottom:10px}.inapp .btn{width:100%;max-width:320px}
 .mode-sel{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;background:rgba(0,0,0,.22);padding:6px;border-radius:12px}
 .mode-sel span{font-weight:800;font-size:14px;padding:0 6px}
 .mode-sel button{padding:10px 14px;border-radius:9px;font-weight:800;font-size:16px;background:rgba(255,255,255,.12)}
@@ -583,6 +586,64 @@ function drawBunting(){
   document.querySelectorAll('[data-bunting]').forEach(el=>{let h='<svg viewBox="0 0 1600 90" preserveAspectRatio="none" aria-hidden="true"><path d="M-10,6 Q800,76 1610,6" stroke="#F6F4EC" stroke-opacity=".55" stroke-width="2" fill="none"/>';
     const n=30;for(let i=0;i<n;i++){const t=(i+.5)/n,x=t*1600,y=6+140*t*(1-t)*.5*2*.5*2;h+=`<path d="M${x-22},${y} L${x+22},${y} L${x},${y+36} Z" fill="${cols[i%cols.length]}"/>`}
     el.innerHTML=h+'</svg>'})}
+/* ============================================================
+   서버 중계(릴레이): 직접 연결(WebRTC)이 막힐 때 HTTPS(443) 서버를 거쳐 주고받음
+   - 아이폰은 처음부터 중계, 나머지는 직접 연결 실패 시 자동 전환
+   ============================================================ */
+const RELAY_URLS=['wss://public.cloud.shiftr.io'];
+const RELAY_NS='urisports26r/';
+function relayClient(id,onConnect){
+  if(!window.mqtt)return null;
+  const c=mqtt.connect(RELAY_URLS[0],{username:'public',password:'public',clientId:id,clean:true,keepalive:20,reconnectPeriod:2000,connectTimeout:8000});
+  c.on('connect',()=>onConnect&&onConnect());c.on('error',()=>{});return c}
+/* PeerJS 연결과 똑같이 쓰도록 흉내낸 연결 객체 */
+function RelayConn(client,outTopic){this.c=client;this.out=outTopic;this.open=true;this.relay=true;this.h={};this.lastMe=0;this.seen=Date.now()}
+RelayConn.prototype.on=function(e,f){(this.h[e]=this.h[e]||[]).push(f)};
+RelayConn.prototype.emit=function(e,a){(this.h[e]||[]).forEach(f=>{try{f(a)}catch(x){console.error(x)}})};
+RelayConn.prototype.send=function(m){if(!this.open)return;
+  if(m&&m.t==='me'){const n=performance.now();if(n-this.lastMe<180)return;this.lastMe=n}   // 위치 정보는 초당 5번으로 줄여 서버 부담↓
+  try{this.c.publish(this.out,JSON.stringify(m),{qos:0})}catch(e){}};
+RelayConn.prototype.close=function(){if(!this.open)return;this.open=false;this.emit('close')};
+/* 교사(큰 화면) 쪽: 방 코드가 정해지면 중계 서버에도 방을 엶 */
+function hostRelay(code){
+  if(H.relayC){try{H.relayC.end(true)}catch(e){}}
+  H.rconns=new Map();
+  const base=RELAY_NS+code+'/';
+  const c=relayClient('h'+code+'_'+Math.random().toString(36).slice(2,8),()=>{c.subscribe(base+'u/+',{qos:0});H.relayOn=true;updRelayBadge()});
+  if(!c)return;H.relayC=c;
+  c.on('offline',()=>{H.relayOn=false;updRelayBadge()});
+  c.on('message',(topic,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}
+    const cid=topic.slice((base+'u/').length);if(!/^[a-z0-9]{4,20}$/.test(cid))return;
+    let conn=H.rconns.get(cid);
+    if(!conn){if(d.t!=='join')return;conn=new RelayConn(c,base+'d/'+cid);H.rconns.set(cid,conn);
+      conn.on('close',()=>{H.rconns.delete(cid);const p=H.players.get(conn._pid);if(p&&p.conn===conn){p.on=false;renderLobby()}})}
+    conn.seen=Date.now();
+    if(d.t==='hb'){conn.send({t:'hb'});return}
+    if(d.t==='bye'){conn.close();return}
+    onData(conn,d)});
+  clearInterval(H.relayIv);
+  H.relayIv=setInterval(()=>{const now=Date.now();H.rconns.forEach(cn=>{if(now-cn.seen>12000)cn.close()})},3000);
+}
+function updRelayBadge(){const n=$('#netMsg');if(!n||H.phase!=='lobby')return;n.dataset.relay=H.relayOn?'1':''}
+/* 학생(폰) 쪽 */
+function phoneRelay(onFail){
+  const cid=Math.random().toString(36).slice(2,12);const base=RELAY_NS+ROOM+'/';
+  let conn=null;
+  const c=relayClient('p'+cid,()=>{c.subscribe(base+'d/'+cid,{qos:0},()=>{
+      if(!conn){conn=new RelayConn(c,base+'u/'+cid);P.rconn=conn}
+      conn.send({t:'join',name:P.name,key:getKey()})})});
+  if(!c){onFail&&onFail();return null}
+  c.on('message',(t,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!conn)return;conn.seen=Date.now();
+    if(m.t==='hb')return;
+    if(m.t==='welcome'&&P.conn!==conn){relayAdopt(conn)}
+    if(P.conn===conn)onMsg(m)});
+  const hb=setInterval(()=>{if(!conn)return;if(!conn.open){clearInterval(hb);return}conn.send({t:'hb'});
+    if(P.conn===conn&&Date.now()-conn.seen>12000){conn.open=false;clearInterval(hb);try{c.end(true)}catch(e){}P.joined=false;showDisconnected()}},3000);
+  return {c,stop(){clearInterval(hb);if(conn){try{conn.send({t:'bye'})}catch(e){}conn.open=false}setTimeout(()=>{try{c.end(true)}catch(e){}},300)},get conn(){return conn}};
+}
+function relayAdopt(conn){
+  // 중계로 먼저 들어왔으면 직접 연결 시도는 정리
+  P.via='relay';if(P.peer){try{P.peer.destroy()}catch(e){}P.peer=null}clearTimeout(P.connTo);clearTimeout(P.relayTo);P.conn=conn;P.tries=0}
 function setNet(t){$('#netMsg').textContent=t}
 function resize(){W=innerWidth;HH=innerHeight;resize3D()}
 function openPeer(){
@@ -590,7 +651,7 @@ function openPeer(){
   setNet('방을 만드는 중…');
   let peer;
   try{peer=new Peer(PREFIX+code,PEER_OPT)}catch(e){setNet('연결 오류: '+e.message);return}
-  peer.on('open',()=>{H.code=code;H.peer=peer;setNet('');renderQR()});
+  peer.on('open',()=>{H.code=code;H.peer=peer;setNet('');renderQR();hostRelay(code)});
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){peer.destroy();openPeer();return}
     if(e.type==='peer-unavailable')return;
@@ -1424,50 +1485,70 @@ function screenAngle(){if(document.body.classList.contains('land-force'))return 
 function goFullscreen(){const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
   if(!rq)return;try{const p=rq.call(el,{navigationUI:'hide'});const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
     if(p&&p.then)p.then(lock).catch(()=>{});else setTimeout(lock,300)}catch(e){}}
-async function joinGame(){
+/* iOS 센서 권한: 버튼을 누른 바로 그 순간(await 전)에 두 요청을 동시에 보내야 창이 뜸 */
+function needsPerm(){return typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'}
+function requestSensorPerms(){
+  const ps=[];
+  try{if(needsPerm())ps.push(DeviceMotionEvent.requestPermission().catch(()=>'error'))}catch(e){ps.push(Promise.resolve('error'))}
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')ps.push(DeviceOrientationEvent.requestPermission().catch(()=>'error'))}catch(e){}
+  if(!P.sensorHooked){P.sensorHooked=true;addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOrient)}
+  return Promise.all(ps).then(r=>{P.permState=!r.length?'na':(r[0]==='granted'?'granted':'denied');
+    if(P.permState==='denied'&&P.mode==='sensor'){P.mode='tap';P.autoTap=true;try{localStorage.setItem('urisports_mode','tap')}catch(e){}sendMode()}
+    P.renderKey='';if(P.joined)renderPlayer();return P.permState})}
+function startMic(){
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!P.ac)P.ac=new AC()}catch(e){}
+  try{navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(stream=>{
+      const src=P.ac.createMediaStreamSource(stream);P.an=P.ac.createAnalyser();P.an.fftSize=1024;src.connect(P.an);P.buf=new Float32Array(P.an.fftSize);P.mic=true;P.renderKey='';if(P.joined)renderPlayer()
+    }).catch(()=>{P.mic=false})}catch(e){P.mic=false}}
+function joinGame(){
   const name=$('#nameIn').value.trim().replace(/[<>]/g,'').slice(0,8);
   if(!name){$('#jMsg').textContent='이름을 입력해 주세요';return}
   try{localStorage.setItem('urisports_name',name)}catch(e){}
-  P.name=name;$('#joinBtn').disabled=true;$('#jMsg').textContent='센서 확인 중…';
+  P.name=name;$('#joinBtn').disabled=true;
+  requestSensorPerms();          // ① 터치 순간에 바로 (iOS 허용 창)
   goFullscreen();
-  // iOS 동작센서 권한 (사용자 터치 직후 첫 await)
-  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();P.motionPerm=r==='granted'}}catch(e){}
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){await DeviceOrientationEvent.requestPermission()}}catch(e){}
-  addEventListener('devicemotion',onMotion);addEventListener('deviceorientation',onOrient);
-  // 마이크
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext;P.ac=new AC();
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const src=P.ac.createMediaStreamSource(stream);P.an=P.ac.createAnalyser();P.an.fftSize=1024;src.connect(P.an);P.buf=new Float32Array(P.an.fftSize);P.mic=true;
-  }catch(e){P.mic=false;if(!P.ac){try{P.ac=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}}
+  connectPlayer();               // ② 허용 창에 답하지 않아도 연결은 바로 시작
+  startMic();                    // ③ 마이크는 따로 (기다리지 않음)
   const resume=()=>{if(P.ac&&P.ac.state==='suspended')P.ac.resume()};addEventListener('touchstart',resume,{passive:true});addEventListener('click',resume);
-  try{P.wake=await navigator.wakeLock?.request('screen')}catch(e){}
-  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'){try{P.wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
-  connectPlayer();
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>P.wake=w).catch(()=>{})}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>P.wake=w).catch(()=>{})}catch(e){}}});
   if(window.THREE&&THREE.GLTFLoader)loadModel();
 }
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function connectPlayer(){
-  if(!window.Peer){$('#jMsg').textContent='인터넷 연결을 확인해 주세요.';$('#joinBtn').disabled=false;return}
   const msg=t=>{const m=$('#jMsg');if(m)m.textContent=t};
-  P.tries=(P.tries||0)+1;
-  msg('1/3 접속 서버에 연결하는 중…');
-  if(P.peer)try{P.peer.destroy()}catch(e){}
-  const peer=new Peer(PEER_OPT);P.peer=peer;P.stage=1;
-  const to=setTimeout(()=>{if(P.joined)return;
+  const failUI=t=>{msg(t);const jb=$('#joinBtn');if(jb){jb.disabled=false;jb.classList.remove('hide')}P.tries=0};
+  P.tries=(P.tries||0)+1;P.via='';
+  if(P.peer){try{P.peer.destroy()}catch(e){}P.peer=null}
+  if(P.relay){P.relay.stop();P.relay=null}
+  clearTimeout(P.connTo);clearTimeout(P.relayTo);
+  const forceRelay=IS_IOS||/[?&]relay=1/.test(location.search)||!window.Peer;
+  const startRelay=()=>{if(P.relay||P.joined)return;
+    msg(forceRelay?'서버를 통해 큰 화면과 연결하는 중…':'직접 연결이 막혀서 서버를 통해 연결하는 중…');
+    P.relay=phoneRelay();if(!P.relay&&!window.Peer)failUI('인터넷 연결을 확인해 주세요.')};
+  // 전체 제한 시간: 20초 안에 아무 길로도 못 들어가면 안내
+  P.connTo=setTimeout(()=>{if(P.joined)return;
     if(P.tries<2){connectPlayer();return}
-    msg(P.stage===1?'접속 서버에 닿지 않아요. 인터넷(와이파이/데이터)이 되는지 확인하고 다시 눌러 주세요.'
-      :'큰 화면과 직접 연결이 안 돼요. 학교 와이파이가 막고 있을 수 있어요. 와이파이를 끄고 데이터로 다시 눌러 보세요.');
-    const jb=$('#joinBtn');if(jb){jb.disabled=false;jb.classList.remove('hide')}P.tries=0},12000);
+    failUI('큰 화면에 연결하지 못했어요. 큰 화면이 켜져 있는지, 인터넷(와이파이/데이터)이 되는지 확인하고 다시 눌러 주세요.'+(IS_IOS?' (카카오톡에서 열었다면 사파리로 열어 주세요)':''))},20000);
+  if(forceRelay){startRelay();return}
+  // 1) 직접 연결(WebRTC) 시도 → 6초 안에 안 되면 2) 서버 중계를 함께 시도 (먼저 되는 쪽 사용)
+  P.relayTo=setTimeout(startRelay,6000);
+  msg('1/3 접속 서버에 연결하는 중…');
+  const peer=new Peer(PEER_OPT);P.peer=peer;P.stage=1;
   peer.on('open',()=>{P.stage=2;msg('2/3 방('+ROOM+')을 찾는 중…');
-    const conn=peer.connect(PREFIX+ROOM,{reliable:true});P.conn=conn;
+    const conn=peer.connect(PREFIX+ROOM,{reliable:true});
     setTimeout(()=>{if(!P.joined&&P.stage===2){P.stage=3;msg('3/3 큰 화면과 연결하는 중…')}},1500);
-    conn.on('open',()=>{clearTimeout(to);P.tries=0;conn.send({t:'join',name:P.name,key:getKey()})});
-    conn.on('data',onMsg);
-    conn.on('close',()=>{P.joined=false;showDisconnected()});
+    conn.on('open',()=>{if(P.joined&&P.via==='relay'){try{conn.close()}catch(e){}return}
+      P.via='p2p';P.conn=conn;clearTimeout(P.relayTo);if(P.relay){P.relay.stop();P.relay=null}
+      conn.send({t:'join',name:P.name,key:getKey()})});
+    conn.on('data',m=>{if(P.conn===conn){if(m&&m.t==='welcome'){clearTimeout(P.connTo);P.tries=0}onMsg(m)}});
+    conn.on('close',()=>{if(P.conn===conn){P.joined=false;showDisconnected()}});
   });
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){clearTimeout(to);P.tries=0;$('#joinBtn').disabled=false;msg('방 코드 '+ROOM+'를 찾을 수 없어요. 큰 화면이 켜져 있는지 확인하고 QR을 다시 찍어 주세요.');return}
+  peer.on('error',e=>{
+    if(P.via==='relay')return;
+    if(e.type==='peer-unavailable'){startRelay();return}   // 서버 중계 쪽 방으로 다시 찾아봄
     if(P.joined){showDisconnected();return}
-    msg('연결 오류('+e.type+'). 자동으로 다시 시도해요…')});
+    startRelay()});
 }
 function showDisconnected(){
   P.renderKey='';const b=$('#pBody');b.innerHTML='';
@@ -1478,7 +1559,7 @@ function showDisconnected(){
 }
 function onMsg(m){
   if(!m||typeof m!=='object')return;
-  if(m.t==='welcome'){P.joined=true;$('#pHead').classList.remove('hide');updLand();sendMode();return}
+  if(m.t==='welcome'){clearTimeout(P.connTo);clearTimeout(P.relayTo);P.joined=true;$('#pHead').classList.remove('hide');updLand();sendMode();return}
   if(m.t==='phase'){if(m.ev==='rhythm'&&m.phase==='play'&&P.st.phase!=='play')RG.t0=performance.now()-60;if(m.phase!=='play'&&m.phase!=='countdown')RG.t0=0;P.st=m;document.body.dataset.team=m.team;
     $('#pDot').style.background=m.color;$('#pName').textContent=m.name;const T=TEAM[m.team];$('#pTeam').textContent=T.name;$('#pTeam').style.background=T.c;
     if(m.phase==='countdown'&&m.cd>0)vib(60);if(m.phase==='play')vib([150]);if(m.phase==='result')vib([80,60,80]);
@@ -1681,7 +1762,7 @@ addEventListener('keydown',e=>{if(!ROOM||!P.joined||(e.target&&e.target.tagName=
   if(it==='ox'&&P.mode!=='sensor'){if(e.key==='ArrowLeft'||e.key==='o'||e.key==='O'){e.preventDefault();oxPick(1)}if(e.key==='ArrowRight'||e.key==='x'||e.key==='X'){e.preventDefault();oxPick(0)}}});
 /* 조작 방식: 센서(흔들기·기울기·마이크) / 연타·버튼 — 학생이 직접 선택 */
 function sendMode(){try{P.conn&&P.conn.open&&P.conn.send({t:'mode',m:P.mode})}catch(e){}}
-function setMode(m){if(['intro','countdown','play'].includes(P.st.phase))return;P.mode=m==='tap'?'tap':'sensor';try{localStorage.setItem('urisports_mode',P.mode)}catch(e){}sendMode();P.renderKey='';renderPlayer()}
+function setMode(m){if(['intro','countdown','play'].includes(P.st.phase))return;if(m==='sensor'&&needsPerm()&&P.permState!=='granted'){requestSensorPerms()}P.autoTap=false;P.mode=m==='tap'?'tap':'sensor';try{localStorage.setItem('urisports_mode',P.mode)}catch(e){}sendMode();P.renderKey='';renderPlayer()}
 function modeUI(){return `<div class="mode-sel" role="group" aria-label="조작 방식"><span>조작 방식</span><button data-m="sensor" class="${P.mode==='sensor'?'on':''}" aria-pressed="${P.mode==='sensor'}">📳 센서</button><button data-m="tap" class="${P.mode==='tap'?'on':''}" aria-pressed="${P.mode==='tap'}">👆 연타·버튼</button></div><p class="mode-desc">${P.mode==='sensor'?'폰을 흔들고, 기울이고, 마이크에 불어요':'화면 버튼을 연타하고 눌러서 해요'}</p>`}
 function modeLine(){return `<p class="mode-desc"><b>조작 방식: ${P.mode==='sensor'?'📳 센서':'👆 연타·버튼'}</b><br>경기 중에는 바꿀 수 없어요 (대기 화면에서 변경)</p>`}
 function bindMode(root){root.querySelectorAll('.mode-sel button').forEach(el=>{el.onclick=()=>setMode(el.dataset.m)})}
@@ -1697,8 +1778,11 @@ function renderPlayer(){
   if(s.ev==='ox'&&s.phase==='intro'){OXP.text='';OXP.sel=-1;OXP.rev=null;OXP.asking=false}
   if(s.ev==='flag'&&s.active&&s.phase==='play'){renderFlagPhone(b);return}
   if(s.ev==='ox'&&s.active&&s.phase==='play'){renderOxPhone(b);return}
-  const chk=`<div class="chk"><span class="${P.motion?'ok':'no'}">${P.motion?'✔':'…'} 동작센서</span><span class="${P.mic?'ok':'no'}">${P.mic?'✔':'✖'} 마이크</span></div>`;
-  if(s.phase==='lobby'){b.innerHTML=`<div class="big">🙌</div><h2>입장 완료!</h2><p>큰 화면을 보며 경기를 기다려 주세요.<br>팀: <b>${TEAM[s.team].name}</b> · 누적 <b>${s.score}</b>점</p>${chk}<p style="font-size:14px;opacity:.6">화면이 꺼지지 않게 폰을 켜 두세요</p>`;;b.insertAdjacentHTML('beforeend',modeUI());bindMode(b);return}
+  const via=P.via==='relay'?'<p class="mode-desc" style="opacity:.7">🛰️ 서버 중계로 연결됨</p>':'';
+  const permBtn=needsPerm()&&P.permState!=='granted'&&!P.motion;
+  const chk=`<div class="chk"><span class="${P.motion?'ok':'no'}">${P.motion?'✔':'…'} 동작센서</span><span class="${P.mic?'ok':'no'}">${P.mic?'✔':'✖'} 마이크</span></div>`
+   +via+(permBtn?`<button class="btn" id="permBtn" style="font-size:16px;padding:12px 18px">📳 동작 센서 허용하기</button>`+(P.permState==='denied'?`<p class="mode-desc">허용 창이 안 뜨면: 사파리를 완전히 닫았다가 다시 열고 QR을 찍어 주세요. (전에 '허용 안 함'을 누르면 아이폰은 다시 묻지 않아요)${P.autoTap?'<br>지금은 <b>연타·버튼</b> 모드로 바꿔 두었어요.':''}</p>`:''):'');
+  if(s.phase==='lobby'){b.innerHTML=`<div class="big">🙌</div><h2>입장 완료!</h2><p>큰 화면을 보며 경기를 기다려 주세요.<br>팀: <b>${TEAM[s.team].name}</b> · 누적 <b>${s.score}</b>점</p>${chk}<p style="font-size:14px;opacity:.6">화면이 꺼지지 않게 폰을 켜 두세요</p>`;;b.insertAdjacentHTML('beforeend',modeUI());bindMode(b);const pb=$('#permBtn');if(pb)pb.onclick=()=>{requestSensorPerms()};return}
   if(s.phase==='final'){b.innerHTML=`<div class="big">🏆</div><h2>종합 ${s.trank}위!</h2><p>총 <b style="color:var(--yl);font-size:26px">${s.score}</b>점 (${s.tn}명 중)</p>`+(s.win>=0?`<p>${TEAM[s.win].name} 우승!</p>`:'');return}
   if(!e)return;
   if(!s.active&&(s.phase==='play'||s.phase==='countdown'||s.phase==='intro')){b.innerHTML=`<div class="big">👀</div><h2>관전 중</h2><p>이번 경기가 이미 시작됐어요.<br>다음 종목부터 함께해요!</p>`;return}
@@ -1856,7 +1940,16 @@ setInterval(()=>{
 /* ============================================================
    시작
    ============================================================ */
-if(ROOM.length===4){startPlayer();requestAnimationFrame(micLoop)}
+/* 카카오톡·네이버 등 앱 안 브라우저에서는 연결·센서가 막히는 경우가 많아 기본 브라우저로 */
+function inAppEscape(){const ua=navigator.userAgent||'';
+  if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);return true}
+  if(/ Line\//i.test(ua)&&!/openExternalBrowser=1/.test(location.search)){location.href=location.href+(location.search?'&':'?')+'openExternalBrowser=1';return true}
+  if(/NAVER\(inapp|Instagram|FBAN|FBAV|DaumApps|everytimeApp|BAND\//i.test(ua)){
+    const d=document.createElement('div');d.className='inapp';
+    d.innerHTML=`<div><h2>기본 브라우저로 열어 주세요</h2><p>앱 안에서 열면 큰 화면과 연결이 안 되거나 센서가 막힐 수 있어요.</p><p>오른쪽 위(또는 아래) <b>⋯ 메뉴</b>에서<br><b>${/iPhone|iPad/.test(ua)?'Safari로 열기':'다른 브라우저로 열기'}</b>를 눌러 주세요.</p><button class="btn" id="copyUrl">주소 복사하기</button><button class="btn sub" id="stayHere" style="margin-top:8px">그냥 여기서 할게요</button></div>`;
+    document.body.appendChild(d);$('#copyUrl').onclick=()=>{try{navigator.clipboard.writeText(location.href);$('#copyUrl').textContent='복사됐어요! 사파리/크롬 주소창에 붙여 넣기'}catch(e){}};$('#stayHere').onclick=()=>d.remove()}
+  return false}
+if(ROOM.length===4){if(!inAppEscape()){startPlayer();requestAnimationFrame(micLoop)}}
 else{
   show('#home');drawBunting();
   $('#hostBtn').onclick=startHost;
