@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>진형쌤 소통방</title>
+<script src="config.js"></script>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root{--bg:#f2f4f7;--card:#fff;--ink:#1c2433;--sub:#6b7280;--line:#e5e7eb;--me:#2f6bff;--teacher:#fff4d6;--other:#fff;--accent:#2f6bff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  .hide{display:none!important}
+  /* 로그인 */
+  #login{max-width:420px;margin:0 auto;padding:40px 20px}
+  #login h1{font-size:24px;margin-bottom:6px}
+  #login p.lead{color:var(--sub);margin-bottom:24px;line-height:1.5}
+  .seg{display:flex;background:#e6e9ef;border-radius:12px;padding:4px;margin-bottom:16px}
+  .seg button{flex:1;border:0;background:none;padding:12px;border-radius:9px;font:inherit;font-weight:600;color:var(--sub)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  label{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
+  input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:inherit;background:#fff}
+  input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.4}
+  .btn{width:100%;margin-top:22px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:15px}
+  .btn:disabled{opacity:.5}
+  .err{color:#d33;font-size:13px;margin-top:12px;min-height:18px}
+  /* 채팅 */
+  #chat{display:flex;flex-direction:column;height:100%;max-width:720px;margin:0 auto;background:var(--bg)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+  header .who{flex:1;font-weight:700}
+  header .who small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+  header button{border:0;background:none;color:var(--sub);font:inherit;font-size:13px}
+  .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;border:0;background:none;padding:12px;font:inherit;font-weight:600;color:var(--sub);border-bottom:3px solid transparent;position:relative}
+  .tabs button.on{color:var(--accent);border-color:var(--accent)}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#f43f5e;margin-left:5px;vertical-align:middle}
+  .notice{background:#eef3ff;color:#1e3a8a;padding:10px 16px;font-size:13px;line-height:1.5;white-space:pre-wrap;border-bottom:1px solid #dbe4ff}
+  .notice b{margin-right:6px}
+  .roomdesc{font-size:12px;color:var(--sub);text-align:center;padding:10px 16px 0}
+  .msgs{flex:1;overflow-y:auto;padding:12px 14px 20px}
+  .day{text-align:center;font-size:12px;color:var(--sub);margin:14px 0 8px}
+  .m{display:flex;flex-direction:column;margin:6px 0;max-width:80%}
+  .m .n{font-size:12px;color:var(--sub);margin:0 4px 3px}
+  .m .b{padding:10px 13px;border-radius:16px;line-height:1.5;white-space:pre-wrap;word-break:break-word;background:var(--other);box-shadow:0 1px 1px rgba(0,0,0,.05)}
+  .m .t{font-size:11px;color:var(--sub);margin:3px 4px 0}
+  .m.me{margin-left:auto;align-items:flex-end}
+  .m.me .b{background:var(--me);color:#fff;border-bottom-right-radius:4px}
+  .m.teacher .b{background:var(--teacher);border-bottom-left-radius:4px}
+  .m.teacher .n{color:#a16207;font-weight:700}
+  .empty{text-align:center;color:var(--sub);margin-top:40px;line-height:1.6;font-size:14px}
+  .composer{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid var(--line)}
+  .composer textarea{resize:none;height:46px;max-height:120px;padding:12px}
+  .composer button{border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:0 18px;white-space:nowrap}
+  .composer button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<div id="login">
+  <h1 class="tTitle">진형쌤 소통방</h1>
+  <p class="lead"><span class="tTeacher">선생님</span>과 이야기하는 공간이에요.<br>이름을 밝히고 들어와 주세요.</p>
+  <div class="seg" id="roleSeg">
+    <button data-role="student" class="on">학생</button>
+    <button data-role="parent">학부모</button>
+  </div>
+  <label>학년-반 (선택)</label>
+  <input id="cls" placeholder="예: 2-1" maxlength="10">
+  <label id="nameLabel">학생 이름</label>
+  <input id="name" placeholder="홍길동" maxlength="20">
+  <div class="hint" id="nameHint"></div>
+  <div id="pinBox">
+  <label>비밀번호 (숫자 4자리)</label>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+  <div class="hint">처음 들어오면 지금 입력한 번호가 내 비밀번호가 돼요. 다음부터 같은 번호로 들어오세요.</div>
+  </div>
+  <button class="btn" id="loginBtn">입장하기</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<!-- 채팅 -->
+<div id="chat" class="hide">
+  <header>
+    <div class="who"><span id="me"></span><small class="tTitle"></small></div>
+    <button id="logout">나가기</button>
+  </header>
+  <div class="tabs">
+    <button data-tab="dm" class="on">선생님께 1:1<span id="dotDm" class="dot hide"></span></button>
+    <button data-tab="pub">단체방<span id="dotPub" class="dot hide"></span></button>
+  </div>
+  <div class="notice hide" id="notice"></div>
+  <div class="roomdesc" id="roomDesc"></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="composer">
+    <textarea id="text" placeholder="메시지를 입력하세요" maxlength="1000"></textarea>
+    <button id="send">보내기</button>
+  </div>
+</div>
+
+<script>
+let REQUIRE_PIN = true;
+let role = 'student', token = null, myName = '', tab = 'dm', data = {pub:[], dm:[], notice:''};
+let seen = {dm:0, pub:0}, timer = null, busy = false;
+
+const $ = id => document.getElementById(id);
+function store(k, v){ try{ v===undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+const API = (window.SOTONG_API || '').trim();
+async function run(fn, ...args){
+  if (!API) throw new Error('아직 서버 주소가 설정되지 않았어요. (config.js)');
+  let r;
+  try {
+    r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args})});
+  } catch(e){ throw new Error('서버에 연결할 수 없어요. 인터넷을 확인해 주세요.'); }
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error);
+  return d.result;
+}
+let INFO = {title:'진형쌤 소통방', teacher:'선생님', requirePin:true};
+function applyInfo(){
+  document.querySelectorAll('.tTitle').forEach(e => e.textContent = INFO.title);
+  document.querySelectorAll('.tTeacher').forEach(e => e.textContent = INFO.teacher);
+}
+async function loadInfo(){
+  try { INFO = await run('getInfo'); } catch(e){ const er = document.getElementById('loginErr'); if (er) er.textContent = (e.message || e); }
+  applyInfo();
+}
+function errMsg(e){ return (e && e.message ? e.message : String(e)).replace(/^Error:\s*/, '').replace(/^Exception:\s*/, ''); }
+
+/* ---- 로그인 화면 ---- */
+function setRole(r){
+  role = r;
+  document.querySelectorAll('#roleSeg button').forEach(b => b.classList.toggle('on', b.dataset.role === r));
+  $('nameLabel').textContent = '학생 이름';
+  $('nameHint').textContent = r === 'parent' ? '자녀(학생)의 이름을 적어 주세요. "○○ 학부모"로 표시돼요.' : '';
+}
+document.querySelectorAll('#roleSeg button').forEach(b => b.onclick = () => setRole(b.dataset.role));
+
+const saved = load('jh_login');
+if (saved){ setRole(saved.role || 'student'); $('cls').value = saved.cls || ''; $('name').value = saved.name || ''; }
+
+$('loginBtn').onclick = async () => {
+  const cls = $('cls').value.trim(), name = $('name').value.trim(), pin = REQUIRE_PIN ? $('pin').value.trim() : '';
+  $('loginErr').textContent = '';
+  if (!name) return $('loginErr').textContent = '이름을 입력해 주세요.';
+  if (REQUIRE_PIN && !/^\d{4}$/.test(pin)) return $('loginErr').textContent = '비밀번호는 숫자 4자리예요.';
+  $('loginBtn').disabled = true;
+  try {
+    const r = await run('userLogin', role, cls, name, pin);
+    token = r.token; myName = r.display;
+    store('jh_login', {role, cls, name});
+    store('jh_session', {token, myName, at: Date.now()});
+    enterChat();
+  } catch(e){ $('loginErr').textContent = errMsg(e); }
+  $('loginBtn').disabled = false;
+};
+
+/* ---- 채팅 ---- */
+function enterChat(){
+  $('login').classList.add('hide'); $('chat').classList.remove('hide');
+  $('me').textContent = myName;
+  seen = load('jh_seen_' + myName) || {dm:0, pub:0};
+  switchTab('dm');
+  refresh();
+  startPolling();
+}
+function switchTab(t){
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('roomDesc').textContent = t === 'dm'
+    ? '🔒 이 대화는 나와 선생님만 볼 수 있어요.'
+    : '👥 단체방 글은 참여한 학생·학부모 모두가 볼 수 있어요.';
+  $('text').placeholder = t === 'dm' ? '선생님께 메시지 보내기' : '단체방에 메시지 보내기';
+  render(true);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+function fmtTime(ts){ const d = new Date(ts); return d.toLocaleTimeString('ko-KR', {hour:'numeric', minute:'2-digit'}); }
+function fmtDay(ts){ const d = new Date(ts); return d.toLocaleDateString('ko-KR', {month:'long', day:'numeric', weekday:'short'}); }
+
+function render(scrollBottom){
+  const box = $('msgs');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const list = data[tab] || [];
+  box.textContent = '';
+  if (!list.length){
+    const e = document.createElement('div'); e.className = 'empty';
+    e.textContent = tab === 'dm' ? '아직 대화가 없어요.\n궁금한 점을 선생님께 남겨 보세요.' : '아직 단체방에 글이 없어요.';
+    e.style.whiteSpace = 'pre-line';
+    box.appendChild(e);
+  }
+  let lastDay = '';
+  list.forEach(m => {
+    const day = fmtDay(m.ts);
+    if (day !== lastDay){ const d = document.createElement('div'); d.className = 'day'; d.textContent = day; box.appendChild(d); lastDay = day; }
+    const mine = m.role !== 'teacher' && m.name === myName;
+    const el = document.createElement('div');
+    el.className = 'm' + (mine ? ' me' : '') + (m.role === 'teacher' ? ' teacher' : '');
+    if (!mine){ const n = document.createElement('div'); n.className = 'n'; n.textContent = m.name; el.appendChild(n); }
+    const b = document.createElement('div'); b.className = 'b'; b.textContent = m.text; el.appendChild(b);
+    const t = document.createElement('div'); t.className = 't'; t.textContent = fmtTime(m.ts); el.appendChild(t);
+    box.appendChild(el);
+  });
+  if (scrollBottom || nearBottom) box.scrollTop = box.scrollHeight;
+  // 읽음 표시
+  const last = list.length ? list[list.length - 1].ts : 0;
+  if (last > seen[tab]){ seen[tab] = last; store('jh_seen_' + myName, seen); }
+  updateDots();
+}
+function updateDots(){
+  ['dm', 'pub'].forEach(k => {
+    const list = data[k] || [];
+    const hasNew = k !== tab && list.some(m => m.ts > seen[k] && m.name !== myName);
+    $(k === 'dm' ? 'dotDm' : 'dotPub').classList.toggle('hide', !hasNew);
+  });
+}
+function applyData(d){
+  data = d;
+  const n = $('notice');
+  if (d.notice){ n.textContent = ''; const b = document.createElement('b'); b.textContent = '📢 공지'; n.appendChild(b); n.appendChild(document.createTextNode(d.notice)); n.classList.remove('hide'); }
+  else n.classList.add('hide');
+  render(false);
+}
+async function refresh(){
+  if (!token || busy) return;
+  busy = true;
+  try { applyData(await run('userFetch', token)); }
+  catch(e){ if (errMsg(e).includes('SESSION')) return sessionExpired(); }
+  finally { busy = false; }
+}
+function startPolling(){
+  clearInterval(timer);
+  timer = setInterval(() => { if (!document.hidden) refresh(); }, 8000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+async function send(){
+  const text = $('text').value.trim();
+  if (!text) return;
+  $('send').disabled = true;
+  try {
+    const d = await run('userSend', token, tab === 'pub' ? 'public' : 'dm', text);
+    $('text').value = '';
+    applyData(d); render(true);
+  } catch(e){
+    if (errMsg(e).includes('SESSION')) sessionExpired();
+    else alert(errMsg(e));
+  }
+  $('send').disabled = false;
+}
+$('send').onclick = send;
+$('text').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth > 700){ e.preventDefault(); send(); }
+});
+
+function sessionExpired(){
+  logout();
+  $('loginErr').textContent = '접속 시간이 지나 다시 입장해 주세요.';
+}
+function logout(){
+  clearInterval(timer); token = null; store('jh_session');
+  $('chat').classList.add('hide'); $('login').classList.remove('hide');
+  if ($('pin')) $('pin').value = '';
+}
+$('logout').onclick = logout;
+
+// 서버 설정 불러오기
+loadInfo().then(() => {
+  REQUIRE_PIN = !!INFO.requirePin;
+  document.getElementById('pinBox').classList.toggle('hide', !REQUIRE_PIN);
+  document.title = INFO.title;
+});
+
+// 6시간 안에 다시 열면 바로 입장
+const sess = load('jh_session');
+if (sess && sess.token && Date.now() - sess.at < 5.5 * 3600 * 1000){ token = sess.token; myName = sess.myName; enterChat(); }
+</script>
+</body>
+</html>
