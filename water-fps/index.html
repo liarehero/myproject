@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b3b66">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="물총대전"><meta name="format-detection" content="telephone=no">
 <title>애니멀 물총대전</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E💦%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
@@ -60,7 +61,7 @@ input:focus{border-color:#7fe3ff}
 #topbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-weight:900}
 .sbox{padding:6px 14px;border-radius:12px;font-size:22px;min-width:64px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 #timer{background:rgba(0,0,0,.45);font-size:20px}
-#bars{position:absolute;left:16px;bottom:16px;width:min(300px,40vw)}
+#bars{position:absolute;left:16px;bottom:16px;width:min(300px,36%)}
 .bar{height:16px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:6px;position:relative}
 .bar i{display:block;height:100%;border-radius:9px;transition:width .1s}
 .bar span{position:absolute;left:8px;top:0;font-size:11px;line-height:16px;font-weight:800;text-shadow:0 1px 2px #000}
@@ -85,14 +86,14 @@ kbd{background:rgba(255,255,255,.15);border-radius:5px;padding:1px 7px;font-fami
 /* touch */
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none}
 #touch .tb{position:absolute;pointer-events:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);touch-action:none}
-#tFire{right:6vw;bottom:14vh;width:92px;height:92px;background:rgba(42,183,255,.35)!important;font-size:38px!important}
-#tJump{right:calc(6vw + 104px);bottom:8vh;width:62px;height:62px}
-#tBalloon{right:calc(6vw + 18px);bottom:calc(14vh + 104px);width:60px;height:60px}
-#tBoard{right:10px;top:150px;width:44px;height:44px;font-size:20px!important}
+#tFire{right:calc(5% + var(--sr));bottom:calc(14% + var(--sb));width:92px;height:92px;background:rgba(42,183,255,.35)!important;font-size:38px!important}
+#tJump{right:calc(5% + 104px + var(--sr));bottom:calc(8% + var(--sb));width:62px;height:62px}
+#tBalloon{right:calc(5% + 18px + var(--sr));bottom:calc(14% + 104px + var(--sb));width:60px;height:60px}
+#tBoard{right:calc(10px + var(--sr));top:calc(10px + var(--st));width:44px;height:44px;font-size:20px!important}
 #joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);display:none}
 #joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
 /* board */
-#board{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(720px,94vw);max-height:86vh;overflow:auto;background:rgba(6,30,55,.92);border-radius:18px;padding:16px;border:1px solid rgba(255,255,255,.2)}
+#board{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(720px,94%);max-height:86%;touch-action:pan-y;overflow:auto;background:rgba(6,30,55,.92);border-radius:18px;padding:16px;border:1px solid rgba(255,255,255,.2)}
 #board table{width:100%;border-collapse:collapse;font-size:14px}
 #board th,#board td{padding:6px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
 #board th{opacity:.7;font-size:12px}
@@ -100,10 +101,27 @@ kbd{background:rgba(255,255,255,.15);border-radius:5px;padding:1px 7px;font-fami
 #board h2{margin:0 0 10px;text-align:center}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:10px 16px;border-radius:12px;font-weight:700;z-index:20;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92vw;text-align:center}
 #toast.on{opacity:1}
-#rotate{position:fixed;inset:0;z-index:30;background:#0b3b66;display:none;align-items:center;justify-content:center;flex-direction:column;font-size:20px;font-weight:800;text-align:center;gap:12px}
-@media (orientation:portrait){body.playing.touch #rotate{display:flex}}
 #pause .card{max-width:420px;text-align:center}
 #pause input[type=range]{width:100%}
+/* 화면 가장자리(노치·홈 막대) 여백 */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{-webkit-touch-callout:none}
+input{user-select:text;-webkit-user-select:text}
+/* 세로로 들고 있어도 게임은 가로로: 화면 전체를 90도 돌려서 그림 (아이폰은 가로 고정 기능이 없음) */
+body.rot{position:fixed;left:0;top:0;transform-origin:0 0;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+body.touch #mini{left:calc(12px + var(--sl));top:calc(12px + var(--st))}
+body.touch #fps{left:calc(14px + var(--sl));top:calc(112px + var(--st))}
+#topbar{top:calc(10px + var(--st))}
+#bars{left:calc(16px + var(--sl));bottom:calc(14px + var(--sb))}
+body.touch #feed{right:calc(112px + var(--sr));top:calc(12px + var(--st))}
+body.touch #feed div{font-size:11px;padding:3px 8px}
+#tMenu{right:calc(60px + var(--sr));top:calc(10px + var(--st));width:44px;height:44px;font-size:20px!important}
+.scr{align-items:flex-start;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+.scr .card{margin:auto}
+.opts select{-webkit-appearance:none;appearance:none;background:#123a5c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;color:#fff;padding-right:30px}
+body.touch .opts select{font-size:16px} /* 16px보다 작으면 아이폰이 화면을 확대함 */
+body.touch #lockhint .keys,body.touch #lockhint h2.pc,body:not(.touch) #lockhint .mb,body:not(.touch) .iosTip{display:none}
 </style>
 </head>
 <body>
@@ -124,6 +142,7 @@ kbd{background:rgba(255,255,255,.15);border-radius:5px;padding:1px 7px;font-fami
   </div>
   <div class="opts"><label>🎨 그래픽 <select class="gfxSel"><option value="auto">자동</option><option value="0">낮음 (폰 추천)</option><option value="1">보통</option><option value="2">높음 (PC 추천)</option></select></label></div>
   <div class="row"><button class="btn g" id="btnSolo">🤖 혼자 연습 (봇 15명)</button></div>
+  <div class="help iosTip hide" id="iosTip">📱 아이폰: 사파리 공유 버튼 → <b>홈 화면에 추가</b>로 열면 주소창 없이 꽉 찬 화면으로 할 수 있어요.</div>
   <div class="help">방장이 방을 만들면 4자리 코드와 QR이 나와요. 같은 와이파이가 아니어도 접속할 수 있고, 학교망에서 직접 연결이 막히면 자동으로 중계 서버를 거쳐요.<br>PC: <kbd>WASD</kbd> 이동 · 마우스 조준 · <kbd>클릭</kbd> 발사 · <kbd>E</kbd>/우클릭 물풍선 · <kbd>Space</kbd> 점프 · <kbd>Tab</kbd> 점수판 &nbsp;|&nbsp; 폰: 왼쪽 드래그 이동 · 오른쪽 드래그 조준 · 💦 버튼 발사</div>
  </div>
 </div>
@@ -183,18 +202,18 @@ kbd{background:rgba(255,255,255,.15);border-radius:5px;padding:1px 7px;font-fami
  <div class="tb" id="tJump">⤴</div>
  <div class="tb" id="tBalloon">🎈</div>
  <div class="tb" id="tBoard">📋</div>
+ <div class="tb" id="tMenu">⚙️</div>
 </div>
 
-<div id="lockhint" class="hide"><div class="card"><h2 style="margin:0">클릭해서 시작 🖱️</h2>
+<div id="lockhint" class="hide"><div class="card"><h2 class="pc" style="margin:0">클릭해서 시작 🖱️</h2><h2 class="mb" style="margin:0">⚙️ 메뉴</h2>
  <div class="keys"><kbd>W A S D</kbd> 이동 · <kbd>마우스</kbd> 조준<br><kbd>왼쪽 클릭</kbd>(누르고 있기) 물총 발사<br><kbd>E</kbd> 또는 <kbd>오른쪽 클릭</kbd> 물풍선 · <kbd>Space</kbd> 점프<br><kbd>Tab</kbd> 점수판 · <kbd>Esc</kbd> 메뉴<br>💧 분수대나 가운데 수영장에 서 있으면 물이 빨리 차요</div>
- <div style="margin-top:12px"><label style="font-size:14px;font-weight:700">마우스 감도 <input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label></div>
+ <div style="margin-top:12px"><label style="font-size:14px;font-weight:700">조준 감도 <input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label></div>
  <div class="opts" style="justify-content:center"><label>🎨 그래픽 <select class="gfxSel"><option value="auto">자동</option><option value="0">낮음 (폰 추천)</option><option value="1">보통</option><option value="2">높음 (PC 추천)</option></select></label></div>
- <div class="row" style="justify-content:center"><button class="btn g" id="btnQuit" style="flex:0;min-width:140px">방 나가기</button></div>
+ <div class="row" style="justify-content:center"><button class="btn y mb" id="btnResume" style="flex:0;min-width:140px">계속하기</button><button class="btn g" id="btnQuit" style="flex:0;min-width:140px">방 나가기</button></div>
 </div></div>
 
 <div id="board" class="hide"></div>
 <div id="toast"></div>
-<div id="rotate"><div style="font-size:60px">📱↻</div>폰을 가로로 돌려 주세요</div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -333,11 +352,20 @@ function postRun(){
  blurInto(POST.a,POST.a,POST.b);blurInto(POST.a,POST.c,POST.d);
  const u=POST.comp.uniforms;u.t.value=POST.main.texture;u.b1.value=POST.a.texture;u.b2.value=POST.c.texture;pass(POST.comp,null);
 }
+/* 화면 크기. 폰을 세로로 들면(또는 회전 잠금이면) 게임 화면을 90도 돌리고 터치 좌표도 바꿔 줌 */
+const VIEW={w:innerWidth,h:innerHeight,rot:false};
+function layout(){
+ const W=innerWidth,H=innerHeight,b=document.body,rot=IS_TOUCH&&b.classList.contains('playing')&&H>W;
+ VIEW.rot=rot;VIEW.w=rot?H:W;VIEW.h=rot?W:H;b.classList.toggle('rot',rot);
+ b.style.width=rot?H+'px':'';b.style.height=rot?W+'px':'';b.style.transform=rot?`translateX(${W}px) rotate(90deg)`:'';
+ if(IS_TOUCH&&(scrollX||scrollY))scrollTo(0,0);
+}
+const tX=t=>VIEW.rot?t.clientY:t.clientX,tY=t=>VIEW.rot?innerWidth-t.clientX:t.clientY;
 function resize(){
- const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);
+ layout();const w=VIEW.w,h=VIEW.h;renderer.setSize(w,h,false);
  camera.aspect=vmCam.aspect=w/h;camera.updateProjectionMatrix();vmCam.updateProjectionMatrix();postSize();
 }
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,120);setTimeout(resize,500)});resize();
 
 /* 한 프레임 그리기: 설정 단계에 따라 반사 → 본 장면 → 물총 → 후처리 */
 function drawFrame(withGun){
@@ -364,15 +392,17 @@ function applyGfx(){
 }
 function setGfx(pref){GFX.pref=pref;try{localStorage.wfGfx=pref}catch(e){}
  GFX.tier=pref==='auto'?(IS_TOUCH?0:2):+pref;if(GFX.tier===2&&!renderer.capabilities.isWebGL2)GFX.tier=1;
- GFX.slow=0;perf.acc=perf.n=0;applyGfx()}
+ GFX.slow=0;GFX.capped=false;GFX.probe=null;perf.acc=perf.n=0;applyGfx()}
 function perfTick(playing){
  if(perf.acc<1.5)return;
  perf.fps=perf.n/perf.acc;perf.acc=perf.n=0;
  if(playing){
-  GFX.slow=perf.fps<48?GFX.slow+1:0;
+  // 해상도를 낮춰도 그대로면(아이폰 저전력 모드는 30프레임 고정) 되돌리고 더 낮추지 않음
+  if(GFX.probe){if(perf.fps<GFX.probe.fps*1.08){perf.scale=GFX.probe.scale;renderer.setPixelRatio(perf.scale);resize();GFX.capped=true}GFX.probe=null}
+  GFX.slow=perf.fps<48&&!GFX.capped?GFX.slow+1:0;
   if(GFX.slow>=2){GFX.slow=0;
    if(GFX.pref==='auto'&&GFX.tier>0){GFX.tier--;applyGfx()}
-   else if(perf.scale>MIN_PR){perf.scale=Math.max(MIN_PR,perf.scale-0.15);renderer.setPixelRatio(perf.scale);resize()}
+   else if(perf.scale>MIN_PR){GFX.probe={fps:perf.fps,scale:perf.scale};perf.scale=Math.max(MIN_PR,perf.scale-0.15);renderer.setPixelRatio(perf.scale);resize()}
   }else if(perf.fps>58&&perf.scale<MAX_PR){perf.scale=Math.min(MAX_PR,perf.scale+0.05);renderer.setPixelRatio(perf.scale);resize()}
  }
  $('#fps').textContent=`${Math.round(perf.fps)} FPS · ${G.players.size}명 · 그래픽 ${GFX_NAME[GFX.tier]} · 해상도 ${Math.round(perf.scale*100)}% · 연산 ${perf.cpu.toFixed(1)}ms`;
@@ -1092,32 +1122,38 @@ addEventListener('mouseup',e=>{if(e.button===0)INP.fire=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(!locked())return;look(e.movementX*0.0022*INP.sens,e.movementY*0.0022*INP.sens)});
 document.addEventListener('pointerlockchange',updateLockHint);
-$('#lockhint').addEventListener('click',e=>{if(e.target.closest('input,button,label,select'))return;cv.requestPointerLock()});
-function updateLockHint(){$('#lockhint').classList.toggle('hide',IS_TOUCH||G.st!=='play'||locked()||G.myId==null);if(!locked())INP.fire=false}
+$('#lockhint').addEventListener('click',e=>{if(IS_TOUCH||e.target.closest('input,button,label,select'))return;cv.requestPointerLock()});
+function updateLockHint(){$('#lockhint').classList.toggle('hide',IS_TOUCH?!(TOUCH.menu&&G.st==='play'):(G.st!=='play'||locked()||G.myId==null));if(!IS_TOUCH&&!locked())INP.fire=false}
 function look(dx,dy){const P=me();if(!P)return;P.yaw-=dx;P.pitch=clamp(P.pitch-dy,-1.45,1.45)}
 // 터치
-const TOUCH={joy:null,look:new Map()};
+const TOUCH={joy:null,look:new Map(),menu:false};
+function touchRelease(){TOUCH.joy=null;TOUCH.look.clear();$('#joy').style.display='none';INP.mx=INP.mz=0;INP.fire=false}
+function touchMenu(on){TOUCH.menu=on;if(on)touchRelease();updateLockHint()}
+$('#btnResume').onclick=()=>touchMenu(false);
+for(const ev of['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 function setupTouch(){
  const joy=$('#joy'),knob=joy.firstElementChild;
  const el=$('#touch');
- window.addEventListener('touchstart',e=>{if(G.st!=='play')return;
+ window.addEventListener('touchstart',e=>{if(G.st!=='play'||TOUCH.menu)return;
+  if(e.cancelable&&e.target.closest&&e.target.closest('#cv,#touch,#hud'))e.preventDefault(); // 길게 눌러도 돋보기·확대가 안 뜨게
   for(const t of e.changedTouches){
    const tgt=t.target.closest&&t.target.closest('.tb');
    if(tgt){
-    if(tgt.id==='tFire'){INP.fire=true;TOUCH.look.set(t.identifier,{x:t.clientX,y:t.clientY,fire:true})}
+    if(tgt.id==='tFire'){INP.fire=true;TOUCH.look.set(t.identifier,{x:tX(t),y:tY(t),fire:true})}
     else if(tgt.id==='tJump')INP.jump=true;
     else if(tgt.id==='tBalloon')INP.balloon=true;
+    else if(tgt.id==='tMenu')touchMenu(true);
     else if(tgt.id==='tBoard')showBoard($('#board').classList.contains('hide'));
     continue;
    }
-   if(t.clientX<innerWidth*0.42&&!TOUCH.joy){TOUCH.joy={id:t.identifier,x:t.clientX,y:t.clientY};joy.style.display='block';joy.style.left=(t.clientX-60)+'px';joy.style.top=(t.clientY-60)+'px';knob.style.transform=''}
-   else TOUCH.look.set(t.identifier,{x:t.clientX,y:t.clientY});
+   if(tX(t)<VIEW.w*0.42&&!TOUCH.joy){TOUCH.joy={id:t.identifier,x:tX(t),y:tY(t)};joy.style.display='block';joy.style.left=(tX(t)-60)+'px';joy.style.top=(tY(t)-60)+'px';knob.style.transform=''}
+   else TOUCH.look.set(t.identifier,{x:tX(t),y:tY(t)});
   }
  },{passive:false});
- window.addEventListener('touchmove',e=>{if(G.st!=='play')return;e.preventDefault();
+ window.addEventListener('touchmove',e=>{if(G.st!=='play'||TOUCH.menu)return;e.preventDefault();
   for(const t of e.changedTouches){
-   if(TOUCH.joy&&t.identifier===TOUCH.joy.id){let dx=t.clientX-TOUCH.joy.x,dy=t.clientY-TOUCH.joy.y;const d=Math.hypot(dx,dy),m=50;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;INP.mx=dx/m;INP.mz=dy/m;continue}
-   const L=TOUCH.look.get(t.identifier);if(L){look((t.clientX-L.x)*0.0055*INP.sens,(t.clientY-L.y)*0.0055*INP.sens);L.x=t.clientX;L.y=t.clientY}
+   if(TOUCH.joy&&t.identifier===TOUCH.joy.id){let dx=tX(t)-TOUCH.joy.x,dy=tY(t)-TOUCH.joy.y;const d=Math.hypot(dx,dy),m=50;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;INP.mx=dx/m;INP.mz=dy/m;continue}
+   const L=TOUCH.look.get(t.identifier);if(L){look((tX(t)-L.x)*0.0055*INP.sens,(tY(t)-L.y)*0.0055*INP.sens);L.x=tX(t);L.y=tY(t)}
   }
  },{passive:false});
  const end=e=>{for(const t of e.changedTouches){
@@ -1193,8 +1229,8 @@ function fireDrop(P,real,third=false,spreadK=1){
    ===================================================================== */
 let AC=null,NOISE=null,MASTER=null;
 function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=0.5;MASTER.connect(AC.destination);const b=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NOISE=b}catch(e){}}
-function audioResume(){if(AC&&AC.state==='suspended')AC.resume()}
-addEventListener('pointerdown',()=>{audioInit();audioResume()});
+function audioResume(){if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})} // 아이폰은 전화·잠금 뒤 'interrupted'가 됨
+for(const ev of['pointerdown','touchend','click'])addEventListener(ev,()=>{audioInit();audioResume()},{passive:true}); // 아이폰은 손을 뗄 때만 소리가 켜짐
 function sfx(kind,dist=0){
  if(!AC||AC.state!=='running')return;const t=AC.currentTime,vol=clamp(1-dist/40,0,1);if(vol<=0)return;
  const g=AC.createGain();g.connect(MASTER);
@@ -1459,25 +1495,37 @@ function nearestRefill(x,z){let b=null,bd=1e9;for(const r of REFILL){const rx=r.
 function clientJoin(code){
  G.role='client';G.online=true;C.code=code;C.path=null;C.lastRecv=Date.now();
  G.st='joining';$('#title').classList.add('hide');showLobby();$('#lobTitle').textContent='접속 중…';$('#lobInfo').textContent='방('+code+')에 연결하고 있어요';
- const join=()=>({t:'j',tok:C.tok,n:myName(),a:myAnimal()});
+ clientConnect();
+ setTimeout(()=>{if(!C.path&&G.role==='client'){$('#lobInfo').innerHTML='방을 찾을 수 없어요. 코드를 확인하거나 방장 화면이 켜져 있는지 확인해 주세요.'}},16000);
+}
+const joinMsg=()=>({t:'j',tok:C.tok,n:myName(),a:myAnimal()});
+/* 직접 연결과 중계를 함께 시도. gen이 바뀌면 이전 시도의 콜백은 무시 */
+function clientConnect(){
+ const code=C.code,gen=C.gen=(C.gen||0)+1,re=gen>1;C.lastTry=Date.now();
  // 1) WebRTC 직접 연결
  if(!FORCE_RELAY)try{
   const peer=new Peer(PEER_OPT);C.peer=peer;
-  peer.on('open',()=>{const conn=peer.connect(PREFIX+code,{reliable:true,serialization:'json'});C.conn=conn;
-   conn.on('open',()=>{conn.send(join())});
-   conn.on('data',d=>clientRecv('rtc',d));
-   conn.on('close',()=>{if(C.path==='rtc'){C.path=null;if(C.relayC&&C.relayC.connected)C.relayC.publish(RELAY_NS+code+'/u/'+C.cid,JSON.stringify(join()))}});
+  peer.on('open',()=>{if(gen!==C.gen)return;const conn=peer.connect(PREFIX+code,{reliable:true,serialization:'json'});C.conn=conn;
+   conn.on('open',()=>{if(gen===C.gen)conn.send(joinMsg())});
+   conn.on('data',d=>{if(gen===C.gen)clientRecv('rtc',d)});
+   conn.on('close',()=>{if(gen===C.gen&&C.path==='rtc')clientReconnect()});
   });
-  peer.on('error',e=>{if(e.type==='peer-unavailable'&&!C.path)$('#lobInfo').textContent='방을 찾는 중… (코드를 확인해 주세요)'});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'&&!C.path&&!re)$('#lobInfo').textContent='방을 찾는 중… (코드를 확인해 주세요)'});
  }catch(e){}
- // 2) 중계 (아이폰은 바로, 나머지는 5초 뒤)
- setTimeout(()=>{if(C.path)return;
+ // 2) 중계 (아이폰과 재접속은 바로, 나머지는 5초 뒤)
+ setTimeout(()=>{if(gen!==C.gen||C.path)return;
   const base=RELAY_NS+code+'/';
-  const c=mkRelay(C.cid,()=>{c.subscribe([base+'d/'+C.cid,base+'b'],{qos:0});c.publish(base+'u/'+C.cid,JSON.stringify(join()))});
+  const c=mkRelay(C.cid+gen,()=>{if(gen!==C.gen)return;c.subscribe([base+'d/'+C.cid,base+'b'],{qos:0},()=>{if(gen===C.gen)c.publish(base+'u/'+C.cid,JSON.stringify(joinMsg()))})});
   if(!c)return;C.relayC=c;
-  c.on('message',(topic,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(topic===base+'b'&&d.x===G.myId)return;clientRecv('relay',d)});
- },IS_IOS||FORCE_RELAY?0:5000);
- setTimeout(()=>{if(!C.path&&G.role==='client'){$('#lobInfo').innerHTML='방을 찾을 수 없어요. 코드를 확인하거나 방장 화면이 켜져 있는지 확인해 주세요.'}},16000);
+  c.on('message',(topic,buf)=>{if(gen!==C.gen)return;let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(topic===base+'b'&&d.x===G.myId)return;clientRecv('relay',d)});
+ },IS_IOS||FORCE_RELAY||re?0:5000);
+}
+/* 화면이 꺼졌다 켜지거나 와이파이가 바뀌어 끊기면 처음부터 다시 연결 (같은 자리로 돌아감) */
+function clientReconnect(){
+ if(G.role!=='client'||Date.now()-(C.lastTry||0)<4000)return;
+ C.path=null;const p=C.peer,r=C.relayC;C.peer=C.conn=C.relayC=null;C.gen++;
+ try{p&&p.destroy()}catch(e){}try{r&&r.end(true)}catch(e){}
+ toast('다시 연결하는 중…',2500);clientConnect();
 }
 function send(o){ // 클라이언트 → 호스트
  if(G.role!=='client')return;
@@ -1540,8 +1588,7 @@ function clientTick(){
   if(P)send({t:'u',p:[Math.round(P.x*100),Math.round(P.y*100),Math.round(P.z*100),Math.round(P.yaw*100),Math.round(P.pitch*100),P.firing?1:0]});
   if(pendingHits.size){send({t:'h',h:[...pendingHits].map(([k,v])=>[k,v])});pendingHits.clear()}
  }
- if(C.path&&Date.now()-C.lastRecv>8000&&!clientTick.warned){clientTick.warned=true;toast('방장과 연결이 끊긴 것 같아요… 다시 연결하는 중',4000)}
- if(Date.now()-C.lastRecv<3000)clientTick.warned=false;
+ if(G.myId!=null&&Date.now()-C.lastRecv>6000&&Date.now()-C.lastTry>9000)clientReconnect();
 }
 /* 다른 사람 위치 보간 (100ms 뒤를 그림) */
 function interp(P){
@@ -1660,16 +1707,19 @@ function renderLobby(){
  if(host)el.onclick=e=>{const d=e.target.closest('.pl');if(!d)return;const P=G.players.get(+d.dataset.id);if(P&&G.mode==='team'){P.team=1-P.team;sendRoster()}};
  $('#btnTeam').classList.toggle('hide',G.mode!=='team'||G.myId==null);
 }
+/* 게임 중 화면 꺼짐 방지 */
+let WAKE=null;
+async function keepAwake(){try{if(navigator.wakeLock&&!document.hidden&&(!WAKE||WAKE.released))WAKE=await navigator.wakeLock.request('screen')}catch(e){}}
 function goFull(){if(!IS_TOUCH)return;const d=document.documentElement;try{(d.requestFullscreen||d.webkitRequestFullscreen).call(d).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function enterPlay(){
  $('#lobby').classList.add('hide');$('#title').classList.add('hide');$('#hud').classList.remove('hide');$('#board').classList.add('hide');
  $('#touch').classList.toggle('hide',!IS_TOUCH||G.myId==null);
- document.body.classList.add('playing');
+ document.body.classList.add('playing');TOUCH.menu=false;resize();keepAwake();
  for(const P of G.players.values())dropAvatar(P); // 색이 바뀌었을 수 있음
  buildViewModel();updateLockHint();showCenter(G.myId==null?'관전 화면':'',2000);
  if(G.myId!=null&&!IS_TOUCH)showCenter('💦 물총대전 시작!',1600);
 }
-function leavePlay(){document.body.classList.remove('playing');if(document.pointerLockElement)document.exitPointerLock();$('#hud').classList.add('hide');$('#touch').classList.add('hide');updateLockHint()}
+function leavePlay(){document.body.classList.remove('playing');touchMenu(false);resize();if(document.pointerLockElement)document.exitPointerLock();$('#hud').classList.add('hide');$('#touch').classList.add('hide');updateLockHint()}
 
 /* =====================================================================
    메인 루프
@@ -1713,7 +1763,13 @@ function frame(now){
 }
 function groundUnder(x,z,y){let gh=0;for(const b of near(x,z))if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.top<=y+0.1&&b.top>gh)gh=b.top;return gh}
 window.addEventListener('beforeunload',()=>{try{send({t:'bye'})}catch(e){}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){INP.fire=false;for(const k in INP.keys)INP.keys[k]=false}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){touchRelease();for(const k in INP.keys)INP.keys[k]=false}
+ else{last=performance.now();audioResume();if(G.role)keepAwake();resize();if(G.role==='client'&&Date.now()-C.lastRecv>2500)clientReconnect()}});
+window.addEventListener('pagehide',()=>{try{send({t:'bye'})}catch(e){}});
+window.addEventListener('pageshow',e=>{if(e.persisted&&G.role==='client')clientReconnect()});
+// 메모리가 모자라 그래픽이 초기화되면 다시 준비
+cv.addEventListener('webglcontextrestored',()=>{ENV=null;if(MAT.vmStd)MAT.vmStd=null;setTimeout(applyGfx,0)});
+if(IS_IOS&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)$('#iosTip').classList.remove('hide');
 
 /* 시작 */
 buildMap();buildTitle();applyGfx();
