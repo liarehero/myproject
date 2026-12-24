@@ -54,7 +54,7 @@ async function openHost(){
   if(old)for(const p of old.pl)H.pl.set(p.id,{...p,seen:0});
   drawSetup();drawQR();startNet(!!old);
   try{
-    const t='https://cdn.jsdelivr.net/npm/three@0.147.0/';await loadScript(t+'build/three.min.js');await loadScript(t+'examples/js/loaders/GLTFLoader.js');await loadScript('scene.js?v=4');await loadScript('fallview.js?v=4');
+    const t='https://cdn.jsdelivr.net/npm/three@0.147.0/';await loadScript(t+'build/three.min.js');await loadScript(t+'examples/js/loaders/GLTFLoader.js');await loadScript('scene.js?v=6');await loadScript('fallview.js?v=6');
     try{await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"','두근출발결승'),document.fonts.load('700 40px "Pretendard Variable"','가')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
     const st=new RaceStage($('#cv'));await st.load();const fv=new FallView(st);await fv.load();FV=fv;ST=st;show('#load',false);lobbyScene();loop();refresh();
   }catch(e){console.error(e);let gl=null;try{gl=document.createElement('canvas').getContext('webgl')}catch(_){}$('#load').textContent=gl?'경기장을 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.':'이 브라우저는 3D 화면이 꺼져 있어요. 크롬 설정에서 그래픽 가속을 켜거나 다른 PC에서 열어 주세요.';$('#btnStart').textContent='경기장을 열 수 없어요'}
@@ -112,7 +112,7 @@ function drawTypes(){
   $('#types').innerHTML=H.types.map((t,i)=>`<div class="type" data-i="${i}"><input class="em" value="${esc(t.e)}" maxlength="8" aria-label="그림"><input class="nm" value="${esc(t.n)}" maxlength="14" placeholder="결과 이름" aria-label="결과 이름"><div class="cnt">${t.r?'<span class="rest">나머지 모두</span>':`<button data-d="-1" aria-label="줄이기">−</button><b>${t.c}</b><button data-d="1" aria-label="늘리기">+</button>`}</div><div class="mv"><button data-v="-1" aria-label="위로" ${i?'':'disabled'}>▲</button><button data-v="1" aria-label="아래로" ${i<H.types.length-1?'':'disabled'}>▼</button><button data-x aria-label="삭제" ${t.r?'disabled title="나머지 칸은 하나 있어야 해요"':''}>✕</button></div></div>`).join('');refresh()}
 let tyT;function saveTypes(){store.set('types',H.types);refresh();clearTimeout(tyT);if(isFall()&&H.ph==='lobby')tyT=setTimeout(()=>H.ph==='lobby'&&lobbyScene(),350)}
 function setGame(g){H.game=g;store.set('game',g);drawGame();if(H.ph==='lobby')lobbyScene()}
-function drawGame(){const f=isFall();document.querySelector(`[name=game][value=${H.game}]`).checked=true;show('#mode',!f);const s=document.querySelectorAll('#len small'),v=f?['25초','35초','50초']:['30초','50초','75초'];s.forEach((e,i)=>e.textContent=v[i])}
+function drawGame(){const f=isFall();document.querySelector(`[name=game][value=${H.game}]`).checked=true;show('#mode',!f);const s=document.querySelectorAll('#len small'),v=f?['45초','1분','1분 10초']:['40초','1분 10초','1분 40초'];s.forEach((e,i)=>e.textContent=v[i])}
 function drawSetup(){drawGame();drawPlayers();drawTypes();document.querySelector(`[name=mode][value=${H.mode}]`).checked=true;document.querySelector(`[name=len][value=${H.len}]`).checked=true}
 
 const cast=()=>H.list.map(p=>({id:p.id,name:p.name,a:p.a,c:COLORS[p.c]}));
@@ -133,7 +133,7 @@ function start(){
   else{H.race=new DR.Race(n,{len:H.len});ST.setup(cast(),H.race.L,H.race.objs);ST.runners.forEach(r=>r.st='ready')}
   H.ph='count';cd=3.2;acc=0;slow=0;endT=0;beatI=0;talkP=0;
   show('#result',false);show('#lobbyBar',false);show('#raceBar',true);show('#setup',false);show('#board',true);show('#empty',false);$('#host').classList.add('live');
-  show('#dots',!H.vfall);show('#rows',!H.vfall);show('#zones',H.vfall);$('#board h3').textContent=H.vfall?'구역 현황':'실시간 순위';$('.track em').textContent=H.vfall?'':'결승';H.zk=-1;H.sp=1;
+  show('#rows',true);show('#zones',false);$('#board h3').textContent='실시간 순위';$('.track em').textContent=H.vfall?'도착':'결승';H.zk=-1;H.sp=1;
   $('#dots').innerHTML=H.list.map(p=>`<b style="background:${COLORS[p.c]}"></b>`).join('');$('#trackFill').style.width='0';
   $('#rows').innerHTML=H.list.map(p=>`<li style="--c:${COLORS[p.c]}"><span class="k"></span><span class="por" style="${por(p.a,p.c)}"></span><span class="nm">${esc(p.name)}</span><span class="d"></span></li>`).join('');
   board();say(H.vfall?'캡슐들이 회오리 구름에 올라탔습니다!':'선수들 출발선에 섰습니다!',9,0);sendFull()}
@@ -143,7 +143,7 @@ function loop(now=performance.now()){
 function frame(dt){
   const R=H.race;let sdt=dt;
   if(H.ph==='count'){const b=Math.ceil(cd);cd-=dt;const c=$('#count'),k=Math.ceil(cd);if(k!==b||c.hidden){c.hidden=false;c.textContent=k>0?Math.min(3,k):H.vfall?'투하!':'출발!';c.className='';void c.offsetWidth;c.className='go'+(k>0?'':' word');Snd.tone(k>0?440:880,k>0?.18:.5,'square',.14)}
-    if(cd<=0){H.ph='race';setTimeout(()=>c.hidden=true,750);Snd.cheer();say(H.vfall?'구름이 열립니다. 어디로 떨어질까요?':'일제히 출발!',1.4);sendFull()}}
+    if(cd<=0){H.ph='race';setTimeout(()=>c.hidden=true,750);Snd.cheer();say(H.vfall?'전원 투하! 어디로 떨어질까요?':'일제히 출발!',1.4);sendFull()}}
   if(H.ph==='race'&&H.vfall){
     const left=R.n-R.order.length,f=R.p.find(p=>p.st==='fall'),op=R.open(),want=left<=2&&op.length>1&&f&&f.y<R.binH+3.2&&slow<3?1:0;if(want)slow+=dt;H.sp+=((want?.45:1)-H.sp)*Math.min(1,dt*6);sdt=dt*H.sp;
     acc+=sdt;while(acc>=1/60){R.step(1/60);acc-=1/60}
@@ -162,18 +162,23 @@ function frame(dt){
   if((uiT-=dt)<0&&(H.ph==='race'||H.ph==='count')){uiT=.16;board()}
   if((netT-=dt)<0&&H.ph==='race'){netT=.55;net.send(NS+H.code+'/down',{s:H.sid,q:++H.q,ph:H.ph,...tick(),e:H.pev||[]});H.pev=[]}
   talkT-=dt;
-  view().update(sdt,H.vfall&&H.ph==='count'?null:H.ph==='race'||H.ph==='result'?R:null,H.ph==='race'&&!H.vfall?R.ranks():null);view().render()}
+  if(H.vfall)FV.setMode(H.ph==='lobby'?'lobby':H.ph==='count'?'count':'race');view().update(sdt,H.vfall&&H.ph==='count'?null:H.ph==='race'||H.ph==='result'?R:null,H.ph==='race'&&!H.vfall?R.ranks():null);view().render()}
 /* 구슬 폭포: 구역별 명단과 중계 */
-function zones(){const R=H.race;if(H.zk===R.order.length)return;H.zk=R.order.length;$('#trackFill').style.width=R.order.length/R.n*100+'%';
+function zones(){const R=H.race;if(H.zk===R.order.length)return;H.zk=R.order.length;
   $('#zones').innerHTML=R.bins.slice().sort((a,b)=>a.ti-b.ti).map(b=>{const t=H.types[b.ti],who=R.order.filter(i=>R.p[i].ti===b.ti);return`<section class="${b.n>=b.cap?'full':''}" style="--t:${TCOL[b.ti%TCOL.length]}"><h4>${esc(t.e)} ${esc(t.n||'결과')}<span>${b.n>=b.cap?'마감':b.n+' / '+b.cap}</span></h4><div class="bar"><i style="width:${b.n/b.cap*100}%"></i></div><p>${who.map(chip).join('')}</p></section>`}).join('')}
 function fallTalk(e){const R=H.race,p=H.list[e.i],n=p?'<mark>'+esc(p.name)+'</mark>':'';if(p&&e.k!=='pin'&&e.k!=='drop')(H.pev=H.pev||[]).push([e.i,'f_'+e.k]);
   if(e.k==='pin'){const now=performance.now();if(now-(H.pinT||0)>45){H.pinT=now;Snd.tone(900+Math.random()*900,.05,'sine',.07)}return}
   if(e.k==='bump')Snd.tone(420,.12,'square',.08,900);if(e.k==='kick')Snd.tone(300,.16,'square',.08,120);if(e.k==='portal'){Snd.tone(300,.4,'sine',.18,1500);say(`${n}, 포탈로 다시 위로!`,1.5,2)}
+  if(e.k==='gate'){Snd.fan();Snd.noise(.6,.5,400);say('관문이 열립니다!',1.7,4);return}if(e.k==='wait'){say(`${n} 관문에 1등으로 도착!`,1.7,4);Snd.ev('lead');return}if(e.k==='lead'){Snd.ev('lead');say(`${n} 선두로!`,1.3,2);return}
   if(e.k==='quake'){Snd.noise(1.1,.8,160);say('지진이다! 전부 튀어 오릅니다!',1.8,4)}
   if(e.k==='kick'){const t=H.types[e.ti];say(`${n}, ${esc(t.n)} 마감! 튕겨 나간다!`,1.3,2)}
   if(e.k==='land'){const t=H.types[e.ti],nm=esc(t.n||'결과');Snd.open(R.order.length);const op=R.open();
     if(R.order.length===R.n){Snd.cheer();say(`마지막 ${n}, ${nm} 도착! 배정 끝!`,5,6)}else if(!e.left){Snd.fan();say(`${n}까지 ${nm} 마감!`,1.8,4)}else if(e.left===1)say(`${n} ${nm}! 이제 한 자리 남았다!`,1.6,3);else say(`${n}, ${nm} 도착!`,1.2,1)}}
-function board(){if(H.vfall)return zones();const R=H.race,o=R.ranks(),n=o.length,li=$('#rows').children,h=$('#rows').clientHeight/n,rh=Math.min(h,56),mx=Math.max(...R.p.map(p=>Math.min(p.x,R.L)));
+function board(){if(H.vfall){const R=H.race,z=R.order.length>0,d=$('#dots').children,o=R.ranks();show('#rows',!z);show('#zones',z);$('#board h3').textContent=z?'구역 현황':'실시간 순위';
+    const pr=p=>p.st==='in'?1:p.st==='cloud'?0:Math.max(0,Math.min(1,1-(p.y-R.binH)/(R.H-R.binH-3)));R.p.forEach((p,i)=>{d[i].style.left=pr(p)*100+'%';d[i].className=o[0]===i&&!z?'first':''});$('#trackFill').style.width=Math.max(...R.p.map(pr))*100+'%';
+    if(z)return zones();const li=$('#rows').children,n=R.n,rh=Math.min($('#rows').clientHeight/n,56),y0=R.p[o[0]].y;$('#rows').style.setProperty('--fs',Math.max(11,Math.min(22,rh*.52))+'px');
+    o.forEach((i,k)=>{const e=li[i],p=R.p[i];e.style.height=rh-2+'px';e.style.transform=`translateY(${k*rh}px)`;e.className=k?'':'top';e.children[0].textContent=k+1;e.children[3].textContent=k&&p.st==='fall'?'-'+(p.y-y0).toFixed(1)+'m':''});return}
+  const R=H.race,o=R.ranks(),n=o.length,li=$('#rows').children,h=$('#rows').clientHeight/n,rh=Math.min(h,56),mx=Math.max(...R.p.map(p=>Math.min(p.x,R.L)));
   $('#rows').style.setProperty('--fs',Math.max(11,Math.min(22,rh*.52))+'px');
   o.forEach((i,k)=>{const e=li[i],p=R.p[i];e.style.height=rh-2+'px';e.style.transform=`translateY(${k*rh}px)`;e.className=(k?'':'top')+(p.fin?' fin':'');e.children[0].textContent=k+1;e.children[3].textContent=p.fin?'골인':k?'-'+(mx-p.x).toFixed(1)+'m':''});
   const d=$('#dots').children;R.p.forEach((p,i)=>{d[i].style.left=Math.min(100,Math.max(0,p.x/R.L*100))+'%';d[i].className=o[0]===i?'first':''});$('#trackFill').style.width=Math.min(100,mx/R.L*100)+'%'}
