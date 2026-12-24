@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="home" class="screen">
@@ -54,7 +54,7 @@
         <label><input type="radio" name="len" value="short"><span>짧게<small>30초</small></span></label>
         <label><input type="radio" name="len" value="normal"><span>보통<small>50초</small></span></label>
         <label><input type="radio" name="len" value="long"><span>길게<small>75초</small></span></label></fieldset>
-      <button class="btn big" id="btnStart" disabled>출발!</button>
+      <div id="go"><button class="btn big" id="btnStart" disabled>출발!</button></div>
     </div>
     <div id="board" hidden><h3>실시간 순위</h3><ol id="rows"></ol></div>
   </aside>
@@ -78,7 +78,7 @@
 <div id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="sim.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="sim.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
