@@ -2,16 +2,16 @@
    y는 위쪽이 +. 칸마다 정원이 있고, 다 차면 뚜껑이 닫혀 튕겨 낸다. */
 (function(root){
 'use strict';
-const W=40,H=23,G=10,PLAN={short:8,normal:17,long:32};
+const W=40,H=26,G=10,PLAN={short:8,normal:17,long:32};
 class Fall{
   /* caps: [{ti:결과 번호, cap:정원}] 합계 = n */
   constructor(n,caps,opt={}){
     this.n=n;this.W=W;this.H=H;this.t=0;this.seed=opt.seed??DR.seed();const R=this.rnd=DR.rng(this.seed);
-    this.r=n<=10?1:n<=20?.85:n<=30?.72:.64;const r=this.r;
-    this.rows=n<=10?2:n<=20?3:4;this.rowH=2*r+.34;this.binH=this.rows*this.rowH+.25;
+    this.r=n<=10?1.3:n<=20?1.08:n<=30?.93:.82;const r=this.r;
+    this.rows=n<=10?2:3;this.rowH=2*r+.5;this.binH=this.rows*this.rowH+.5;
     // 칸: 정원에 맞춰 너비를 나누고 순서는 매번 섞음
     const c=caps.filter(b=>b.cap>0).map(b=>({...b}));for(let i=c.length-1;i>0;i--){const j=R()*(i+1)|0;[c[i],c[j]]=[c[j],c[i]]}
-    const cols=c.map(b=>Math.max(1,Math.ceil(b.cap/this.rows))),min=2*r+.35,tot=cols.reduce((a,b)=>a+b,0);
+    const cols=c.map(b=>Math.max(1,Math.ceil(b.cap/this.rows))),min=Math.min(2*r+.5,W/c.length),tot=cols.reduce((a,b)=>a+b,0);
     const free=W-min*c.length;let x=0;
     this.bins=c.map((b,i)=>{const w=free>0?min+free*cols[i]/tot:W/c.length,o={ti:b.ti,cap:b.cap,x0:x,x1:x+w,cols:cols[i],n:0,full:0};x+=w;return o});
     this.build(R);
@@ -21,20 +21,20 @@ class Fall{
     this.order=[];this.ev=[];this.quakes=opt.len==='long'?[.3,.65]:[.45];this.mill=0;this.ann={};
   }
   build(R){
-    const r=this.r,top=H-5.6,bot=this.binH+2*r+1.5,mid=(top+bot)/2,flip=R()<.5?1:-1,X=u=>W/2+flip*u*W/2,lay=R()*3|0;
+    const r=this.r,top=H-6.6-r*.6,bot=this.binH+2*r+.9,mid=(top+bot)/2,flip=R()<.5?1:-1,X=u=>W/2+flip*u*W/2,lay=R()*3|0;
     const B=1+.12*(r>.8?1:0);this.mills=[];this.bumps=[];this.ports=[];
-    const mill=(x,y,d)=>this.mills.push({x,y,l:2.7,w:d*(1.5+R()*.7),a:R()*3,h:.16}),bump=(x,y)=>this.bumps.push({x,y,r:B,t:-9}),port=(x,y,ox)=>this.ports.push({x,y,r:.95,ox,oy:H-5});
+    const mill=(x,y,d)=>this.mills.push({x,y,l:2.7,w:d*(1.5+R()*.7),a:R()*3,h:.16}),bump=(x,y)=>this.bumps.push({x,y,r:B,t:-9}),port=(x,y,ox)=>this.ports.push({x,y,r:.95,ox,oy:H-4.6-r});
     if(lay===0){mill(X(-.5),mid,1);mill(X(.5),mid,-1);bump(X(0),mid+.9);bump(X(-.78),mid-.4);bump(X(.78),mid-.4);port(X(.02),bot+.2,X(.7))}
     else if(lay===1){mill(X(0),mid,1);bump(X(-.38),mid-.6);bump(X(.38),mid+.9);bump(X(.78),mid-.9);mill(X(-.76),mid+.7,-1);port(X(.55),bot+.1,X(-.6))}
     else{bump(X(-.62),mid+.8);bump(X(-.2),mid-.7);bump(X(.24),mid+1);mill(X(.62),mid,-1);port(X(-.85),bot+.4,X(.2));port(X(.25),bot,X(-.75))}
     const sx=Math.max(2.55*r+.55,2.25),dy=sx*.92;this.pins=[];let k=0;
     for(let y=top;y>=bot-.01;y-=dy,k++){const m=Math.round(W/sx),s=W/m;for(let i=0;i<=m;i++){const x=(i+(k%2?.5:0))*s;if(Math.min(x,W-x)<2*r*1.15+.35)continue; // 벽과의 틈에 끼지 않게
-      const far=(o,d)=>Math.hypot(o.x-x,o.y-y)>d;if(this.mills.every(o=>far(o,o.l+2*r+.35))&&this.bumps.every(o=>far(o,o.r+2*r+.35))&&this.ports.every(o=>far(o,o.r+2*r+.2)))this.pins.push({x:x+(R()-.5)*.16,y,r:.2,t:-9})}}
+      const far=(o,d)=>Math.hypot(o.x-x,o.y-y)>d;if(this.mills.every(o=>far(o,o.l+r+.7))&&this.bumps.every(o=>far(o,o.r+2*r+.35))&&this.ports.every(o=>far(o,o.r+.55)))this.pins.push({x:x+(R()-.5)*.16,y,r:.2,t:-9})}}
   }
   cloud(p,dt){ // 둥근 트랙을 같은 간격으로 돎
-    p.ph+=dt*.9;const h=1.6,a=W/2-this.r-1.2-h,per=4*a+2*Math.PI*h;let d=(p.ph/(2*Math.PI)%1)*per;p.dir=-1;
+    p.ph+=dt*.9;const h=this.r+.25,a=W/2-this.r-1.2-h,per=4*a+2*Math.PI*h;let d=(p.ph/(2*Math.PI)%1)*per;p.dir=-1;
     if(d<2*a){p.x=W/2+a-d;p.y=h}else if((d-=2*a)<Math.PI*h){const t=d/h;p.x=W/2-a-Math.sin(t)*h;p.y=Math.cos(t)*h}else if((d-=Math.PI*h)<2*a){p.x=W/2-a+d;p.y=-h;p.dir=1}else{const t=(d-2*a)/h;p.x=W/2+a+Math.sin(t)*h;p.y=-Math.cos(t)*h;p.dir=1}
-    p.y+=H-2.5+.1*Math.sin(p.ph*9+p.i);p.a=.22*Math.sin(p.ph*7+p.i*2)}
+    p.y+=H-1.5-h-this.r+.1*Math.sin(p.ph*9+p.i);p.a=.22*Math.sin(p.ph*7+p.i*2)}
   push(k,p,o){this.ev.push({t:this.t,k,i:p?p.i:-1,...o})}
   open(){return this.bins.filter(b=>b.n<b.cap)}
   step(dt){this.t+=dt;this.mill+=dt;const h=dt/2;this.sub(h);this.sub(h);
@@ -73,7 +73,7 @@ class Fall{
     if(op.length&&R()<.25+.17*p.kick){const near=op.reduce((a,o)=>{const d=Math.abs((o.x0+o.x1)/2-p.x);return d<a.d?{d,o}:a},{d:1e9}).o;vy=6+R()*1.2;const tx=near.x0+(near.x1-near.x0)*(.25+.5*R());vx=(tx-p.x)/(2*vy/G)*1.12;vx=Math.max(-11,Math.min(11,vx))}
     else{vy=6.5+R()*5;vx=(R()-.5)*11}
     p.vx=vx;p.vy=vy;p.y=Math.max(p.y,this.binH+this.r);b.hit=this.t;this.push('kick',p,{ti:b.ti})}
-  land(p,b){const s=b.n++;p.st='in';p.bin=this.bins.indexOf(b);p.ti=b.ti;const row=s/b.cols|0,c=s%b.cols,cw=(b.x1-b.x0)/b.cols;p.sx=b.x0+cw*(c+.5);p.sy=.2+this.r+row*this.rowH;this.order.push(p.i);const left=b.cap-b.n;if(!left)b.full=this.t;p.lt=this.t;this.push('land',p,{ti:b.ti,left})}
+  land(p,b){const s=b.n++;p.st='in';p.bin=this.bins.indexOf(b);p.ti=b.ti;const row=s/b.cols|0,c=s%b.cols,cw=(b.x1-b.x0)/b.cols;p.sx=b.x0+cw*(c+.5);p.sy=.42+this.r+row*this.rowH;this.order.push(p.i);const left=b.cap-b.n;if(!left)b.full=this.t;p.lt=this.t;this.push('land',p,{ti:b.ti,left})}
   get done(){return this.order.length===this.n}
 }
 DR.Fall=Fall;if(typeof module!=='undefined')module.exports=Fall;
