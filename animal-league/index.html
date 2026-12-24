@@ -719,6 +719,23 @@ body[data-team="individual"] .pad{color:#156857}.kit-tabs [data-kit="individual"
 #pBody:has(.fb-flags) .pc-hint{margin:0}
 @media(max-height:420px){#pBody:has(.fb-flags) .pc-hint{display:none}}
 .wgFrame{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;z-index:2;background:#0b3b66}.wgFrame.on{opacity:1;pointer-events:auto}#player .wgFrame{z-index:30}#hBig{z-index:6}#wgStop{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:3;font-size:13px;padding:7px 13px}#wgProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.kartSteer{right:calc(max(14px,env(safe-area-inset-right)) + max(68px,clamp(77px,25cqh,120px)) + 16px);justify-content:space-between;pointer-events:none}.kartSteer button{pointer-events:auto}
+#kartItemDesc{bottom:calc(24px + max(65px,clamp(72px,24cqh,116px)) + 5px);right:max(14px,env(safe-area-inset-right))}
+#rdyBox{width:100%;display:flex;flex-direction:column;gap:8px;background:#e8f0ff;border-radius:16px;padding:12px 14px}#rdyBox.hide{display:none}.rdy-h{display:flex;gap:12px;align-items:baseline;justify-content:center;flex-wrap:wrap;color:#1d3981}.rdy-h b{font-size:clamp(20px,3vh,30px);font-weight:900}.rdy-h span{font-weight:700;color:#35497d}
+.rdy-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.rdy-l span{background:#fff;color:#5b6b92;border:2px solid #c3d0ec;border-radius:12px;padding:4px 11px;font-weight:800;font-size:clamp(14px,2vh,19px)}.rdy-l span.ok{background:#1f9d62;border-color:#1f9d62;color:#fff}
+#goBtn.rdy-wait{filter:saturate(.45) brightness(.94)}#goBtn.rdy-go{animation:rdyPulse 1s ease-in-out infinite alternate}@keyframes rdyPulse{to{transform:scale(1.07)}}@media(prefers-reduced-motion:reduce){#goBtn.rdy-go{animation:none}}
+#rdy{position:absolute;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1.15fr;gap:14px;padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#12306e;color:#fff;overflow-y:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#rdy h2{font-size:clamp(20px,7cqh,34px);margin:0}#rdy p{margin:0;font-size:clamp(13px,3.9cqh,18px);line-height:1.4;font-weight:600;word-break:keep-all}
+.rdy-info{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}.rdy-mode{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.rdy-mode span{font-weight:800;font-size:14px;background:#00000038;border-radius:10px;padding:7px 10px}.rdy-mode span.ok,.rdy-mode span.true{background:#1f9d62}.rdy-mode .btn{font-size:14px;padding:8px 12px}.rdy-gfx{font-weight:700;font-size:14px}.rdy-gfx select{font-size:15px;padding:6px;border-radius:8px}
+.rdy-test{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2.4cqh,14px);background:#0b1f4d;border:2px solid #ffffff45;border-radius:18px;padding:10px;min-width:0;text-align:center}.rdy-t{font-weight:900;color:#ffd35c;font-size:15px}
+.rdy-big{font-size:clamp(44px,17cqh,84px);line-height:1.1;transition:transform .08s}.rdy-big.press{transform:rotate(14deg) scale(1.15)}.rdy-n{font-weight:900;font-size:clamp(20px,7cqh,32px)}.rdy-n.ok{color:#5fe39b}
+.rdy-tap{width:clamp(84px,28cqh,130px);aspect-ratio:1;border-radius:50%;background:#fff;font-size:clamp(36px,13cqh,60px);touch-action:none;box-shadow:0 6px 0 #0006}.rdy-tap.press{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.rdy-btns{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}.rdy-btns button{touch-action:none;min-width:clamp(58px,19cqh,88px);height:clamp(58px,20cqh,90px);padding:4px 8px;border-radius:14px;background:#2b4a8f;color:#fff;border:2px solid #9db8ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.rdy-btns button b{font-size:clamp(22px,8cqh,34px);line-height:1.1}.rdy-btns button small{font-size:12px;font-weight:800}.rdy-btns button.press{transform:scale(.94)}
+.rdy-btns button.ok,.rdy-stick.ok,.rdy-lr span.ok{background:#1f9d62;border-color:#8ff0b9}.rdy-stick{touch-action:none;width:clamp(86px,29cqh,126px);aspect-ratio:1;border-radius:50%;background:#2b4a8f;border:2px solid #9db8ee;display:grid;place-items:center}.rdy-stick i{width:44%;aspect-ratio:1;border-radius:50%;background:#fff;pointer-events:none}
+#rdy .tiltbar{max-width:340px;height:60px}#rdy .tiltbar>div{top:4px}.rdy-lr{display:flex;gap:12px}.rdy-lr span{border:2px solid #9db8ee;border-radius:12px;padding:5px 14px;font-weight:900}.rdy-mic{width:min(100%,320px);height:34px;border-radius:17px;background:#00000050;overflow:hidden}.rdy-mic>div{height:100%;width:0;background:#5fe39b}
+#rdyBtn{width:100%;max-width:340px;font-size:clamp(17px,5.4cqh,23px);padding:clamp(9px,3.2cqh,15px)}#rdyBtn:disabled{background:#4a5f94;color:#cfdaf5;box-shadow:none}
+#rdy.done{display:flex;align-items:center;justify-content:center;background:#14784b}.rdy-done{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}.rdy-check{width:86px;height:86px;border-radius:50%;background:#fff;color:#14784b;font-size:52px;font-weight:900;display:grid;place-items:center}
+@container (orientation:portrait){#rdy:not(.done){grid-template-columns:1fr;align-content:center}}
 </style>
 </head>
 <body>
@@ -791,7 +808,7 @@ body[data-team="individual"] .pad{color:#156857}.kit-tabs [data-kit="individual"
     <div class="panel intro">
       <div class="ic" id="inIc"></div>
       <h2 id="inName"></h2>
-      <p id="inHow"></p><div id="carolConfig" class="hide"></div><div id="kartConfig" class="hide"></div>
+      <p id="inHow"></p><div id="carolConfig" class="hide"></div><div id="kartConfig" class="hide"></div><div id="rdyBox" class="hide" aria-live="polite"></div>
       <div class="tools">
         <button class="btn" id="goBtn">경기 시작</button>
         <button class="btn sub" id="backBtn">로비로</button>
@@ -887,7 +904,7 @@ EVENTS.rps={name:'청홍 가위바위보',icon:'✊',input:'rps',time:0,how:'청
 EVENTS.penalty={name:'청홍 승부차기',icon:'⚽',input:'penalty',time:0,how:'청팀과 홍팀에서 한 명씩 출전! 왼쪽·가운데·오른쪽 중 비밀 선택하세요.<br>두 선수는 키커와 골키퍼를 한 번씩 번갈아 맡아요. 전체 골 수가 동점이면 다음 선수 한 쌍씩 추가 대결!'};
 const WG_POINT={ko:10,assist:5,out:2};
 EVENTS.water={name:'물총대전',icon:'💦',input:'water',time:120,how:'1인칭 물총 대결! 상대를 100% 흠뻑 적시세요.<br><b>흠뻑 적시기 +10점 · 도움 +5점 · 내가 흠뻑 젖으면 -2점</b><br>폰: 왼쪽을 끌어 이동, 오른쪽을 끌어 조준, 💦 발사, 🎈 물풍선<br>물이 떨어지면 분수대나 가운데 수영장에서 채워요.'};
-EVENTS.snow={name:'눈싸움 대전',icon:'❄️',input:'snow',time:120,how:'왼쪽 조이스틱으로 전진·후진하고 좌우로 돌아요.<br>오른쪽 버튼을 누르면 바로 앞을 향해 눈덩이를 던져요!<br>2분 동안 명중 1점! 두 번 맞으면 안전한 다른 위치로 리스폰돼요. 아군은 공격하지 않아요.'};
+EVENTS.snow={name:'눈싸움 대전',icon:'❄️',input:'snow',time:120,how:'왼쪽 조이스틱으로 전진·후진하고 좌우로 돌아요.<br>오른쪽 버튼을 누르면 바로 앞을 향해 눈덩이를 던져요!<br>2분 동안 명중 1점! 세 번 맞으면 안전한 다른 위치로 리스폰돼요. 아군은 공격하지 않아요.'};
 EVENTS.memory={name:'애니멀 메모리',icon:'🧩',input:'memory',time:360,how:'같은 그림의 타일 두 장을 찾아요!<br>한 사람씩 8초 안에 두 장 선택 · 맞히면 1점 · 맞혀도 다음 사람에게 차례가 넘어가요.'};
 EVENTS.carol={name:'애니멀 캐롤 리듬',icon:'🎄',input:'carol',time:0,how:'캐롤의 박자에 맞춰 노트가 판정선에 닿을 때 악기 키를 누르세요!<br>Excellent · Great · Good · Miss / 콤보 보너스'};
 EVENTS.kart={name:'애니멀 카트 그랑프리',icon:'🏎️',input:'kart',time:120,how:'자동 가속! 좌우 버튼으로 코너와 차선을 조종하세요.<br>아이템 상자를 통과하고 바나나·미사일·터보 등을 사용해 추월!<br>2바퀴 완주 · 최대 120초'};
@@ -1518,7 +1535,7 @@ function onData(conn,d){
     const name=String(d.name||'').replace(/[<>]/g,'').trim().slice(0,8)||'참가자';
     let p=H.players.get(key);
     if(!p){const c=teamCounts();p=newPlayer(key,name,c[0]<=c[1]?0:1);}
-    p.name=name;p.animal=animalOf(d.animal||p.animal).id;p.sledV=d.sledV===2?2:1;p.conn=conn;p.on=true;conn._pid=key;
+    p.name=name;p.animal=animalOf(d.animal||p.animal).id;p.sledV=d.sledV===2?2:1;p.conn=conn;p.on=true;p.rdy=false;conn._pid=key;
     if(H.phase==='intro'&&!p.active){p.active=true;p.g=initG(H.ev,p);if(H.ev==='snow'){snowInit(act());if(T3.ok)setScene('snow');H.players.forEach(snowSendStart)}else if(H.ev==='water'){wgHostSync()}else if(H.ev==='kart'){kartInit(act(),H.kart.track.key);if(T3.ok&&!PRACTICE)setScene('kart');H.players.forEach(kartStartFor);broadcast()}}
     if(H.ev==='sled'&&H.sled&&H.phase!=='result'){if(H.phase==='intro')H.players.forEach(sendCourse);else sendCourse(p)}
     send(p,{t:'welcome'});if(H.ev==='kart'&&H.kart&&H.phase!=='result'&&p.active)kartStartFor(p);sendPhase(p);
@@ -1534,7 +1551,8 @@ function onData(conn,d){
   if(d.t==='animal'){if(H.phase==='lobby'){p.animal=animalOf(d.animal).id;sendPhase(p);setScene('lobby');renderLobby()}return}
   if(d.t==='clock'){send(p,{t:'clock',sent:d.sent,host:Date.now()});return}
   if(d.t==='ping')return;
-  if(d.t==='mode'){if(['intro','countdown','play'].includes(H.phase)&&p.mode)return;p.mode=d.m==='tap'?'tap':'sensor';renderLobby();return}
+  if(d.t==='ready'){if(H.phase==='intro'&&d.id===H.rdyId&&p.active&&p.rdy!==!!d.v){p.rdy=!!d.v;rdyHost()}return}
+  if(d.t==='mode'){if((['countdown','play'].includes(H.phase)||H.phase==='intro'&&p.rdy)&&p.mode)return;p.mode=d.m==='tap'?'tap':'sensor';renderLobby();return}
   onInput(p,d);
 }
 H.bibNo=0;
@@ -1547,7 +1565,7 @@ function sendPhase(p){
   const tot=totals(),rank=tot.includes(p)?competitionRank(tot,p,totalScore):0;
   const teamMode=!!H.team,ending=H.phase==='result'||H.phase==='final';
   const sums=ending&&teamMode?(H.phase==='result'?resultTeamSummary():{round:null,cumulative:teamPoints(tot,'score')}):null;
-  send(p,{t:'phase',fbGame:H.ev==='flag'?H.fb?.game:undefined,bib:p.bib,phase:H.phase,ev:H.ev,name:p.name,animal:p.animal,color:p.color,team:p.team,teamMode,teamScores:sums,rps:H.ev==='rps'&&H.rps?rpsView(p):undefined,pk:H.ev==='penalty'&&H.pk?pkView(p):undefined,snowId:H.ev==='snow'?H.snow?.id:undefined,kartId:H.ev==='kart'?H.kart?.id:undefined,memory:H.ev==='memory'&&H.mem?memView(H.mem):undefined,carol:H.ev==='carol'&&H.ca?caView(p):undefined,active:p.active,cd:Math.ceil(H.cd),
+  send(p,{t:'phase',fbGame:H.ev==='flag'?H.fb?.game:undefined,bib:p.bib,rid:H.rdyId,phase:H.phase,ev:H.ev,name:p.name,animal:p.animal,color:p.color,team:p.team,teamMode,teamScores:sums,rps:H.ev==='rps'&&H.rps?rpsView(p):undefined,pk:H.ev==='penalty'&&H.pk?pkView(p):undefined,snowId:H.ev==='snow'?H.snow?.id:undefined,kartId:H.ev==='kart'?H.kart?.id:undefined,memory:H.ev==='memory'&&H.mem?memView(H.mem):undefined,carol:H.ev==='carol'&&H.ca?caView(p):undefined,active:p.active,cd:Math.ceil(H.cd),
     res:p.res,pts:p.pts,score:p.score,relay:H.ev==='run'&&H.relay?1:0,legs:p.g&&p.g.legs,seed:H.ev==='rhythm'?H.seed:undefined,rgTrack:H.ev==='rhythm'?H.rhTrack:undefined,rgStart:H.ev==='rhythm'?H.rhythmStartEpoch:undefined,hostTime:Date.now(),trank:rank,totalTied:rank>0&&rankIsShared(tot,p,totalScore),tn:tot.length,win:H.phase==='final'&&!teamMode?-1:H.winTeam});
 }
 function broadcast(){H.players.forEach(sendPhase);if(typeof soloPanel==='function')soloPanel()}
@@ -1731,7 +1749,7 @@ function openIntro(k){
   if(['tug','rps','penalty'].includes(k)&&!H.team)return;
   if((['rps','penalty'].includes(k)||(k==='memory'&&H.team))&&[0,1].some(i=>![...H.players.values()].some(p=>p.on&&p.team===i))){alert('청팀과 홍팀에 각각 한 명 이상 있어야 진행할 수 있어요.');return;}
   if(k==='memory'&&![...H.players.values()].some(p=>p.on)){alert('참가 선수를 먼저 입장시켜 주세요.');return;}
-  H.ev=k;H.phase='intro';H.relay=k==='run'&&!!H.team;const e=EVENTS[k];
+  H.ev=k;H.phase='intro';H.rdyId=(H.rdyId||0)+1;H.players.forEach(p=>p.rdy=false);H.rdyAll=false;H.relay=k==='run'&&!!H.team;const e=EVENTS[k];
   $('#inIc').innerHTML=eventArt(k,H.relay);$('#inName').textContent=evName(k,H.relay);$('#inHow').innerHTML=H.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 되면 폰이 울려요. 그때 폰을 힘껏 흔드세요!':k==='memory'?memHow(H.team):e.how;
   if(k==='carol'){H.ca=null;const cfg=$('#carolConfig');cfg.innerHTML=caConfigHTML();cfg.classList.remove('hide');const mode=$('#hCaMode');if(mode)mode.onchange=()=>$('#caRepLabel').classList.toggle('hide',mode.value!=='board');}else $('#carolConfig')?.classList.add('hide');
   H.players.forEach(p=>{p.active=p.on;p.res=null;p.pts=0;p.g=initG(k,p)});
@@ -1752,7 +1770,7 @@ function openIntro(k){
   if(k==='flag')H.fb={game:H.fbGame=(H.fbGame||0)+1,round:0,target:{b:null,w:null},text:'',st:'gap',tm:2.2,id:0,outN:0,el:0,dur:3};
   if(k==='ox'){H.ox={qs:[],i:-1,st:'gap',tm:1.8,askT:0,q:null,dur:9}}
   setScene(k);
-  setOv('#introOv');broadcast();
+  setOv('#introOv');broadcast();rdyHost();
 }
 function act(){return [...H.players.values()].filter(p=>p.active)}
 
@@ -2415,7 +2433,7 @@ function pkUpdate(dt){
  }
 }
 /* Snow battle: authoritative host simulation, lightweight snapshots, shared collision geometry. */
-const SNOW_HALF=35,SNOW_DT=1/30,SNOW_ROUND=120,SNOW_RAD=.63,SNOW_BALL=.17,SNOW_COOL=.7,SNOW_RESPAWN_PROTECT=1.5;
+const SNOW_HALF=35,SNOW_DT=1/30,SNOW_ROUND=120,SNOW_RAD=.63,SNOW_BALL=.17,SNOW_COOL=.7,SNOW_LIVES=3,SNOW_RESPAWN_PROTECT=1.5;
 const SNOW_WALLS=[
  [-20,-19,8,2.2,1.75],[-20,19,8,2.2,1.75],[20,-19,8,2.2,1.75],[20,19,8,2.2,1.75],
  [-15,-7,2.2,8,1.8],[15,7,2.2,8,1.8],[-15,7,5,2.2,1.65],[15,-7,5,2.2,1.65],
@@ -2549,7 +2567,7 @@ function snowSim(dt,ps){
  const keep=[];
  for(const b of S.balls){const a=snowBallAt(b,b.age),next=Math.min(b.life,b.age+dt),end=snowBallAt(b,next),hit=snowImpact(a,end,b,ps,!!H.team);
    if(hit.t!==Infinity){const q=hit.victim,owner=ps.find(p=>p.bib===b.owner);if(q&&owner&&q.g.immune<=0){owner.g.hits++;q.g.taken++;q.g.immune=.65;q.g.slow=.4;if(H.team)S.team[owner.team]++;
-     const respawn=q.g.taken%2===0;
+     const respawn=q.g.taken%SNOW_LIVES===0;
      if(respawn)snowRespawn(q,ps,!!H.team);
      globalThis.League?.play('snow');send(owner,{t:'snowHit',id:S.id,kind:'hit',name:q.name,hits:owner.g.hits});
      send(q,{t:'snowHit',id:S.id,kind:respawn?'respawn':'taken',name:owner.name,taken:q.g.taken,clock:S.time,...(respawn?{me:snowPack(q)}:{})});
@@ -4055,7 +4073,7 @@ function snowHostScene(){
 function snowHostFrame(dt,t){
  const S=H.snow;if(!S||!T3.extra.snowFigures)return;const mem=T3.extra.snowFigures,ps=act();
  for(const p of ps){let b=mem.get(p.bib);if(!b||snowFigureStale(b)){if(b)T3.ev.remove(b);b=snowFigure(p,!!H.team);b.userData.tag.scale.multiplyScalar(b.userData.proxy?1.24:2.1);mem.set(p.bib,b);T3.ev.add(b)}const g=p.g;b.position.set(g.x,0,g.z);b.rotation.y=g.yaw;snowFigurePose(b,g.spd,t+p.bib,g.slow,g.cd>SNOW_COOL-.32);
- if(g.taken>(b.userData.lastHit||0))T3.extra.snowPuffs.burst(g.x,1.25,g.z,16);b.userData.lastHit=g.taken;if(g.immune>0&&g.taken>0&&g.taken%2===0)b.userData.ring.material.opacity=.55+.35*Math.sin(t*13)}
+ if(g.taken>(b.userData.lastHit||0))T3.extra.snowPuffs.burst(g.x,1.25,g.z,16);b.userData.lastHit=g.taken;if(g.immune>0&&g.taken>0&&g.taken%SNOW_LIVES===0)b.userData.ring.material.opacity=.55+.35*Math.sin(t*13)}
  const flying=S.balls.map(b=>[b.id,snowBallAt(b,b.age)]);snowDrawBalls(T3.extra.snowBalls,flying.map(q=>q[1]));snowPuffTrack(T3.extra.snowSeen,flying,T3.extra.snowPuffs);T3.extra.snowPuffs.step(dt,T3.r.domElement.height);
  const v=snowCameraFrame(ps,t),wide=SNOW_CAM.mode==='wide',dist=snowCameraDistance(SNOW_CAM.mode,T3.cam.aspect||1);
  camTo(v.x,dist,v.z+dist*(wide?.30:.72),v.x,0,v.z);
@@ -4550,7 +4568,7 @@ function frame(now){
 }
 
 /* 호스트 버튼 */
-$('#goBtn').onclick=startCountdown;$('#backBtn').onclick=toLobby;$('#nextBtn').onclick=nextEvent;$('#lobbyBtn').onclick=toLobby;
+$('#goBtn').onclick=rdyStart;$('#backBtn').onclick=toLobby;$('#nextBtn').onclick=nextEvent;$('#lobbyBtn').onclick=toLobby;
 $('#finalBtn').onclick=showFinal;$('#finBack').onclick=toLobby;$('#resetBtn').onclick=resetScores;
 $('#modeBtn').onclick=e=>{H.team=!H.team;e.target.textContent='경기 방식: '+(H.team?'팀전':'개인전');e.target.setAttribute('aria-pressed',H.team);buildEvGrid();renderLobby();broadcast()};
 $('#oxEditBtn').onclick=()=>{const ta=$('#oxTa');ta.value=oxCustom();ta.placeholder='비워 두면 기본 문제 '+OX_CARDS.length+'개 중에서 매 판 무작위로 나와요.\n\n직접 넣으려면 한 줄에 한 문제씩:\n바닷물은 짜다 | O\n거미는 곤충이다 | X';const c=()=>{$('#oxCnt').textContent=ta.value.trim()?'인식된 문제 '+oxParse(ta.value).length+'개':'기본 문제 '+OX_CARDS.length+'개 · 같은 브라우저에서 40판 동안 중복 없이 출제'};ta.oninput=c;c();setOv('#oxEdit');ta.focus()};
@@ -4650,12 +4668,12 @@ function requestMotionSensors(){
   }).catch(e=>{P.motionPerm=false;P.motionState=e&&e.name==='NotAllowedError'?'denied':'error';return false});
 }
 function useTapMode(){P.mode='tap';try{localStorage.setItem('urisports_mode','tap')}catch(e){}}
-function redrawSensorUI(){if(P.joined&&P.st.phase==='lobby'){P.renderKey='';renderPlayer()}}
+function redrawSensorUI(){rdyBuild();if(P.joined&&P.st.phase==='lobby'){P.renderKey='';renderPlayer()}}
 function retryMotion(){
-  if(P.st.phase!=='lobby')return;
+  if(!['lobby','intro'].includes(P.st.phase))return;
   const permission=requestMotionSensors();
   permission.then(ok=>{if(ok){P.mode='sensor';try{localStorage.setItem('urisports_mode','sensor')}catch(e){}}else useTapMode();sendMode();redrawSensorUI();
-    setTimeout(()=>{if(P.joined&&P.st.phase==='lobby'&&!P.motion&&P.mode==='sensor'){P.motionState='no-data';useTapMode();sendMode();redrawSensorUI()}},1800)
+    setTimeout(()=>{if(P.joined&&['lobby','intro'].includes(P.st.phase)&&!P.motion&&P.mode==='sensor'){P.motionState='no-data';useTapMode();sendMode();redrawSensorUI()}},1800)
   });redrawSensorUI();
 }
 async function joinGame(){
@@ -4713,7 +4731,7 @@ function showDisconnected(){
 }
 function onMsg(m){
   if(!m||typeof m!=='object')return;
-  if(m.t==='welcome'){RG.clockRtt=undefined;RG.clockOffset=undefined;P.joined=true;setTimeout(()=>{if(P.joined&&P.st.phase==='lobby'&&!P.motion&&P.mode==='sensor'&&P.motionState!=='checking'){P.motionState='no-data';useTapMode();sendMode();redrawSensorUI()}},2200);$('#pHead').classList.remove('hide');updLand();sendMode();for(let i=0;i<5;i++)setTimeout(sendClock,i*450);return}
+  if(m.t==='welcome'){RG.clockRtt=undefined;RG.clockOffset=undefined;P.joined=true;setTimeout(()=>{if(P.joined&&['lobby','intro'].includes(P.st.phase)&&!P.motion&&P.mode==='sensor'&&P.motionState!=='checking'){P.motionState='no-data';useTapMode();sendMode();redrawSensorUI()}},2200);$('#pHead').classList.remove('hide');updLand();sendMode();for(let i=0;i<5;i++)setTimeout(sendClock,i*450);return}
   if(m.t==='clock'){const now=Date.now(),rtt=now-Number(m.sent);if(rtt>=0&&rtt<5000&&(!RG.clockRtt||rtt<RG.clockRtt+5)){RG.clockRtt=rtt;RG.clockOffset=Number(m.host)-(now+Number(m.sent))/2;if(P.st.ev==='rhythm'&&P.st.phase==='countdown'&&RG.start&&RG.startMono-performance.now()>700)RG.startMono=performance.now()+RG.start-now-RG.clockOffset}return}
   if(m.t==='kartStart'){kartPhoneInit(m);return}
   if(m.t==='kartState'){if(P.st.ev==='kart'&&P.st.phase==='play')kartPhoneReceive(m);return}
@@ -4722,7 +4740,7 @@ function onMsg(m){
   if(m.t==='snowStart'){snowPhoneInit(m);return}
   if(m.t==='snowState'){snowPhoneReceive(m);return}
   if(m.t==='snowHit'){if(m.id===SP.id&&P.st.ev==='snow'&&P.st.phase==='play'){if(m.kind==='hit'){if(SP.state&&Number.isFinite(m.hits)){SP.state.hits=Math.max(SP.state.hits,m.hits);snowPhoneScore()}snowPhoneFX('명중! +1점',true);vib([35,25,35])}else if(m.kind==='respawn'&&m.me&&SP.state){const incoming=snowUnpack(m.me);if(snowPhoneApplyRespawn(incoming,performance.now())){SP.clock=Math.max(SP.clock,m.clock||0);snowPhoneScore()}}
-    else if(SP.state&&m.taken>=SP.state.taken){SP.state.taken=m.taken;SP.clock=Math.max(SP.clock,m.clock||0);snowPhoneScore();snowPhoneFX('피격! 체력 1칸 남음',false);vib(150)}}return}
+    else if(SP.state&&m.taken>=SP.state.taken){SP.state.taken=m.taken;SP.clock=Math.max(SP.clock,m.clock||0);snowPhoneScore();snowPhoneFX('피격! 체력 '+(SNOW_LIVES-m.taken%SNOW_LIVES)+'칸 남음',false);vib(150)}}return}
   if(m.t==='pk'){if(P.st.ev==='penalty'&&P.st.phase==='play'){P.pk=m;pkPhoneUpdate()}return}
   if(m.t==='rps'){if(P.st.ev==='rps'&&P.st.phase==='play'){P.rps=m;rpsPhoneUpdate();}return}
   if(m.t==='memory'){if(P.st.ev==='memory'&&P.st.phase==='play'&&P.memory?.id===m.id&&m.seq>=P.memory.seq){P.memory=m;memPhoneUpdate()}return}
@@ -4993,7 +5011,7 @@ addEventListener('keydown',e=>{if(!participantView()||!P.joined||(e.target&&e.ta
   if(it==='ox'&&P.mode!=='sensor'){if(e.key==='ArrowLeft'||e.key==='o'||e.key==='O'){e.preventDefault();oxPick(1)}if(e.key==='ArrowRight'||e.key==='x'||e.key==='X'){e.preventDefault();oxPick(0)}}});
 /* 조작 방식: 센서(흔들기·기울기·마이크) / 연타·버튼 — 학생이 직접 선택 */
 function sendMode(){try{P.conn&&P.conn.open&&P.conn.send({t:'mode',m:P.mode})}catch(e){}}
-function setMode(m){if(['intro','countdown','play'].includes(P.st.phase))return;if(m==='sensor'&&(!P.motion||!P.motionPerm)){retryMotion();return}P.mode=m==='tap'?'tap':'sensor';try{localStorage.setItem('urisports_mode',P.mode)}catch(e){}sendMode();P.renderKey='';renderPlayer()}
+function setMode(m){if(['countdown','play'].includes(P.st.phase)||P.st.phase==='intro'&&RDY.on)return;if(m==='sensor'&&(!P.motion||!P.motionPerm)){retryMotion();return}P.mode=m==='tap'?'tap':'sensor';try{localStorage.setItem('urisports_mode',P.mode)}catch(e){}sendMode();P.renderKey='';renderPlayer();rdyBuild()}
 function modeUI(){return `<div class="mode-sel" role="group" aria-label="조작 방식"><span>조작 방식</span><button data-m="sensor" class="${P.mode==='sensor'?'on':''}" aria-pressed="${P.mode==='sensor'}">📳 센서</button><button data-m="tap" class="${P.mode==='tap'?'on':''}" aria-pressed="${P.mode==='tap'}">👆 연타·버튼</button></div><p class="mode-desc">${P.mode==='sensor'?'폰을 흔들고, 기울이고, 마이크에 불어요':'화면 버튼을 연타하고 눌러서 해요'}</p>`}
 function modeLine(){return `<p class="mode-desc"><b>조작 방식: ${P.mode==='sensor'?'📳 센서':'👆 연타·버튼'}</b><br>경기 중에는 바꿀 수 없어요 (대기 화면에서 변경)</p>`}
 function bindMode(root){root.querySelectorAll('.mode-sel button').forEach(el=>{el.onclick=()=>setMode(el.dataset.m)})}
@@ -5124,7 +5142,7 @@ function snowSendMove(){
 }
 setInterval(snowSendMove,65);
 function snowPhoneApplyRespawn(incoming,now){
- if(!SP.state||Math.floor(incoming.taken/2)<=Math.floor(SP.state.taken/2))return false;
+ if(!SP.state||Math.floor(incoming.taken/SNOW_LIVES)<=Math.floor(SP.state.taken/SNOW_LIVES))return false;
  Object.assign(SP.state,incoming);
  SP.corX=SP.corZ=SP.corYaw=0;SP.throwAnim=0;
  SP.localBalls=[];SP.shots=[];SP.others.clear();
@@ -5160,7 +5178,7 @@ function snowPhoneReceive(m){
 }
 function snowPhoneScore(){
  const st=SP.state,s=SP.summary;if(!st||!s)return;
- const put=(id,val)=>{const e=$(id);if(e&&e.textContent!==String(val))e.textContent=val};put('#snowPersonal',st.hits+'점');put('#snowLife',st.taken%2?'♥♡':'♥♥');put('#snowTime',Math.floor(s.tl/60)+':'+String(s.tl%60).padStart(2,'0'));put('#snowTeamBlue','청팀 '+s.team[0]);put('#snowTeamRed','홍팀 '+s.team[1]);put('#snowPlace',s.r?s.r+'위 / '+s.n+'명':'준비')
+ const put=(id,val)=>{const e=$(id);if(e&&e.textContent!==String(val))e.textContent=val};put('#snowPersonal',st.hits+'점');put('#snowLife','♥'.repeat(SNOW_LIVES-st.taken%SNOW_LIVES)+'♡'.repeat(st.taken%SNOW_LIVES));put('#snowTime',Math.floor(s.tl/60)+':'+String(s.tl%60).padStart(2,'0'));put('#snowTeamBlue','청팀 '+s.team[0]);put('#snowTeamRed','홍팀 '+s.team[1]);put('#snowPlace',s.r?s.r+'위 / '+s.n+'명':'준비')
 }
 function snowPhoneDispose(){
  if(SP.sc){const shared=new Set(Object.values(T3.geo||{}).concat(Object.values(SNOW_ART))),mats=new Set(Object.values(T3.mats||{})),geo=new Set(),materials=new Set(),tex=new Set();
@@ -5200,7 +5218,7 @@ function snowPhoneResize(){
  else{SP.cv.width=w;SP.cv.height=h}
 }
 function snowRenderPhone(s,b){
- const overlay=s.phase==='intro'?'<div class="snowIntro"><h2>눈싸움 대전</h2><p>왼쪽 조이스틱을 위아래로 밀면 전진·후진해요.<br>좌우로 밀면 방향을 바꿔요.<br>오른쪽 버튼을 누르면 바로 던져요.</p><small>2분 · 명중 1점 · 두 번 피격 시 리스폰</small></div>':s.phase==='countdown'?'<div class="snowIntro"><div class="cd">'+s.cd+'</div><p>왼쪽은 이동과 회전 · 오른쪽은 던지기</p></div>':'';
+ const overlay=s.phase==='intro'?'<div class="snowIntro"><h2>눈싸움 대전</h2><p>왼쪽 조이스틱을 위아래로 밀면 전진·후진해요.<br>좌우로 밀면 방향을 바꿔요.<br>오른쪽 버튼을 누르면 바로 던져요.</p><small>2분 · 명중 1점 · 세 번 피격 시 리스폰</small></div>':s.phase==='countdown'?'<div class="snowIntro"><div class="cd">'+s.cd+'</div><p>왼쪽은 이동과 회전 · 오른쪽은 던지기</p></div>':'';
  // Keep the touched element alive across countdown ticks and the start signal.
  if(s.snowId&&b.dataset.snowMatch===s.snowId&&b.querySelector('.snowStick')&&SP.cv?.isConnected&&SP.id===s.snowId){
    b.querySelector('.snowMessage').innerHTML=overlay;snowPhoneScore();
@@ -5210,7 +5228,7 @@ function snowRenderPhone(s,b){
  snowClearInput(SP);
  b.dataset.snowMatch=s.snowId||'';
  b.classList.add('snowmode');
- b.innerHTML='<div class="snowSurface"><div id="snowView"></div><div class="snowTop">'+(SP.teamMode?'<b id="snowTeamBlue" class="blue">청팀 0</b>':'')+'<b id="snowPersonal">0점</b><b id="snowLife" aria-label="남은 체력">♥♥</b><b id="snowTime">2:00</b>'+(SP.teamMode?'<b id="snowTeamRed" class="red">홍팀 0</b>':'')+'<span id="snowPlace">준비</span></div><div class="snowMessage">'+overlay+'</div><div class="snowReticle">+</div><div class="snowPop" id="snowPop"></div>'+snowStickHTML+'<button id="snowThrow" type="button" aria-label="눈덩이 바로 던지기"><span>❄</span><b>던지기</b></button></div>';
+ b.innerHTML='<div class="snowSurface"><div id="snowView"></div><div class="snowTop">'+(SP.teamMode?'<b id="snowTeamBlue" class="blue">청팀 0</b>':'')+'<b id="snowPersonal">0점</b><b id="snowLife" aria-label="남은 체력">♥♥♥</b><b id="snowTime">2:00</b>'+(SP.teamMode?'<b id="snowTeamRed" class="red">홍팀 0</b>':'')+'<span id="snowPlace">준비</span></div><div class="snowMessage">'+overlay+'</div><div class="snowReticle">+</div><div class="snowPop" id="snowPop"></div>'+snowStickHTML+'<button id="snowThrow" type="button" aria-label="눈덩이 바로 던지기"><span>❄</span><b>던지기</b></button></div>';
  if(SP.id===s.snowId&&SP.state){snowPhoneBuild();$('#snowView').appendChild(SP.cv);snowPhoneResize();snowPhoneScore()}
  snowBindControls(b.querySelector('.snowSurface'),SP,$('#snowThrow'));
 }
@@ -5230,7 +5248,7 @@ function snowPhoneFrame(now){
  SP.localBalls=SP.localBalls.filter(b=>{const age=(now-b.at)/1000;if(age>=b.life)return false;const v=snowBallAt(b,age),a=snowBallAt(b,Math.max(0,age-dt));if(snowWallAt(a,v)!==Infinity)return false;rows.push({...v,key:SP.mine+'|'+b.shotId});return true});
  const button=$('#snowThrow'),pop=$('#snowPop');
  if(button){
-   const busy=now<SP.cdUntil,label=busy?(st.immune>0&&st.taken>0&&st.taken%2===0?'보호 중':'재장전'):'던지기';
+   const busy=now<SP.cdUntil,label=busy?(st.immune>0&&st.taken>0&&st.taken%SNOW_LIVES===0?'보호 중':'재장전'):'던지기';
    const caption=button.querySelector('b');
    if(caption.textContent!==label){caption.textContent=label;button.classList.toggle('cooling',busy)}
  }
@@ -6183,7 +6201,7 @@ addEventListener('keyup',e=>{const dir=e.key==='ArrowLeft'?'left':e.key==='Arrow
 addEventListener('blur',()=>{KP.keys.clear();KP.pads.clear();kartSendMove();if(H.ev==='kart'&&ME.p?.g)ME.p.g.steer=0});
 
 function renderPlayer(){
-  const s=P.st,b=$('#pBody');wgPhone(s);b.classList.toggle('ca-phone',s.ev==='carol'&&s.phase==='play');b.classList.toggle('memory-mode',s.ev==='memory'&&s.active&&s.phase==='play');b.classList.toggle('practice-lobby',PRACTICE&&s.phase==='lobby');const key=s.phase+'|'+s.ev+'|'+(s.snowId||'')+'|'+(s.kartId||'')+'|'+s.cd+'|'+s.active+'|'+s.animal+'|'+s.team+'|'+s.teamMode+'|'+s.score+'|'+(s.phase==='final'?s.trank:'')+'|'+(s.carol?.round||'')+'|'+(s.carol?.st==='play'?'countdown':s.carol?.st||'');
+  const s=P.st,b=$('#pBody');wgPhone(s);rdyPhone(s);b.classList.toggle('ca-phone',s.ev==='carol'&&s.phase==='play');b.classList.toggle('memory-mode',s.ev==='memory'&&s.active&&s.phase==='play');b.classList.toggle('practice-lobby',PRACTICE&&s.phase==='lobby');const key=s.phase+'|'+s.ev+'|'+(s.snowId||'')+'|'+(s.kartId||'')+'|'+s.cd+'|'+s.active+'|'+s.animal+'|'+s.team+'|'+s.teamMode+'|'+s.score+'|'+(s.phase==='final'?s.trank:'')+'|'+(s.carol?.round||'')+'|'+(s.carol?.st==='play'?'countdown':s.carol?.st||'');
   if(key===P.renderKey)return;P.renderKey=key;b.style.overflowY='';
   const e=s.ev?EVENTS[s.ev]:null;
   const kartOn=s.ev==='kart'&&s.active&&['intro','countdown','play'].includes(s.phase);
@@ -6334,6 +6352,94 @@ function wgPhone(s){
 }
 addEventListener('resize',()=>setTimeout(()=>{wgInsets(WGH);wgInsets(WGP)},150));
 function howPhone(k){return{shake:'<p style="font-size:15px;opacity:.7">📳 손목 끈이 있다면 꼭 감고, 폰을 놓치지 않게 꽉 잡으세요!</p>',blow:'<p style="font-size:15px;opacity:.7">🎤 폰 아래쪽(충전 단자 옆)에 마이크가 있어요</p>',tilt:'<p style="font-size:15px;opacity:.7">📱 폰을 가로로 잡고 핸들처럼 좌우로 돌려요</p>'}[k]||''}
+/* ============================================================
+   준비 확인: 종목을 고르면 폰에서 그 종목의 조작을 직접 해 보고 '준비 완료'를 누름
+   큰 화면에는 누가 준비됐는지 보이고, 경기 시작은 큰 화면에서만 누름
+   ============================================================ */
+const rdyList=()=>act().filter(p=>!p.bot&&!p.local&&p!==ME.p&&p.on);
+let rdyHTML='';
+function rdyHost(){
+ const box=$('#rdyBox');if(!box||PRACTICE||H.phase!=='intro')return;
+ const l=rdyList(),n=l.filter(p=>p.rdy).length,all=l.length>0&&n===l.length;
+ const h=l.length?'<div class="rdy-h"><b>'+(all?'모두 준비 완료!':'준비 완료 '+n+' / '+l.length+'명')+'</b><span>'+(all?'경기 시작을 눌러 주세요':'폰에서 조작을 테스트하고 준비 완료를 눌러 주세요')+'</span></div><div class="rdy-l">'+l.map(p=>'<span class="'+(p.rdy?'ok':'')+'">'+(p.rdy?'✔ ':'… ')+esc(p.name)+'</span>').join('')+'</div>':'';
+ if(h!==rdyHTML){box.innerHTML=rdyHTML=h}box.classList.toggle('hide',!l.length);
+ const go=$('#goBtn');go.textContent=l.length&&!all?'경기 시작 ('+n+'/'+l.length+')':'경기 시작';go.classList.toggle('rdy-wait',l.length>0&&!all);go.classList.toggle('rdy-go',all);
+ if(all&&!H.rdyAll)try{SND.ding()}catch(e){}H.rdyAll=all;
+}
+setInterval(()=>{if(H.phase==='intro')rdyHost()},700);
+function rdyStart(){
+ if(H.phase!=='intro')return;
+ const w=rdyList().filter(p=>!p.rdy);
+ if(w.length&&!confirm('아직 준비 완료를 누르지 않은 선수가 '+w.length+'명 있어요.\n'+w.slice(0,8).map(p=>p.name).join(', ')+(w.length>8?' 외 '+(w.length-8)+'명':'')+'\n\n그래도 시작할까요?'))return;
+ startCountdown()
+}
+/* 폰 */
+const RDY={id:null,el:null,on:false,ok:false,n:0,hits:new Set(),hold:0,last:0};
+const RDY_BTN={kart:[['L','◀','왼쪽'],['R','▶','오른쪽'],['I','🎁','아이템']],rhythm:[['0','←',''],['1','↓',''],['2','↑',''],['3','→','']],flag:[['a','▲','청기 올려'],['b','▼','청기 내려'],['c','▲','백기 올려'],['d','▼','백기 내려']],
+ rps:[['a','✌️','가위'],['b','✊','바위'],['c','🖐️','보']],penalty:[['a','◀','왼쪽'],['b','▲','가운데'],['c','▶','오른쪽']],memory:[['a','🍎','카드'],['b','🐳','카드']],carol:[['0','●',''],['1','●',''],['2','●',''],['3','●','']]};
+function rdyKind(){const k=inputType(),sen=P.mode==='sensor';
+ if(k==='shake')return sen?'shake':'tap';if(k==='tugTap')return 'tap';if(k==='blow')return sen&&P.mic?'blow':'tap';
+ if(k==='tilt'||k==='ox')return sen?'tilt':'lr';if(k==='snow'||k==='water')return 'stick';return 'btn'}
+const rdyIsSensor=()=>['shake','blow','tilt','ox'].includes(inputType());
+function rdyReset(){RDY.ok=false;RDY.n=0;RDY.hold=0;RDY.hits.clear()}
+function rdyPhone(s){
+ const on=!PRACTICE&&s.phase==='intro'&&s.active&&s.rid!==undefined;
+ if(!on){RDY.el?.remove();RDY.el=null;RDY.id=null;RDY.on=false;return}
+ const id=s.rid+'|'+s.ev;if(RDY.id===id&&RDY.el)return;
+ RDY.id=id;RDY.rid=s.rid;RDY.on=false;P.tiltBtn=0;rdyReset();
+ if(!RDY.el){RDY.el=document.createElement('div');RDY.el.id='rdy';$('#player').appendChild(RDY.el)}
+ rdyBuild()
+}
+function rdySend(){if(RDY.el&&P.st.phase==='intro')try{P.conn?.open&&P.conn.send({t:'ready',id:RDY.rid,v:RDY.on})}catch(e){}}
+setInterval(rdySend,2500); // 신호가 한 번 빠져도 큰 화면과 다시 맞춤
+function rdyBuild(){
+ const el=RDY.el,s=P.st;if(!el||!s.ev)return;const e=EVENTS[s.ev],k=rdyKind(),sen=rdyIsSensor();
+ el.style.top=($('#pHead')?.offsetHeight||0)+'px';el.classList.toggle('done',RDY.on);
+ if(RDY.on){el.innerHTML='<div class="rdy-done"><div class="rdy-check">✔</div><h2>준비 완료!</h2><p>큰 화면에서 시작하면 바로 시작돼요.</p><button class="btn sub" id="rdyBack">다시 테스트하기</button></div>';
+  $('#rdyBack').onclick=()=>{RDY.on=false;rdyReset();rdySend();rdyBuild()};return}
+ const wait=sen&&P.mode==='sensor'&&k!=='blow'&&k!=='tap'&&!P.motion;
+ const test={
+  shake:'<div class="rdy-big" id="rdyBig">📳</div><p>폰을 꽉 쥐고 <b>5번</b> 흔들어 보세요</p><div class="rdy-n" id="rdyN">0 / 5</div>',
+  tap:'<button type="button" class="rdy-tap" data-r="tap">'+(s.ev==='tug'?'💪':s.ev==='balloon'?'🎈':'👟')+'</button><p>버튼을 <b>5번</b> 눌러 보세요</p><div class="rdy-n" id="rdyN">0 / 5</div>',
+  blow:'<div class="rdy-mic"><div id="rdyMic"></div></div><p>마이크에 <b>후~~~</b> 하고 불어 보세요</p><div class="rdy-n" id="rdyN">0%</div>',
+  tilt:'<div class="tiltbar rdy-tilt"><div id="rdyBall"></div></div><p>폰을 <b>왼쪽</b>, <b>오른쪽</b>으로 한 번씩 기울여 보세요</p><div class="rdy-lr"><span data-h="L">◀ '+(s.ev==='ox'?'O':'왼쪽')+'</span><span data-h="R">'+(s.ev==='ox'?'X':'오른쪽')+' ▶</span></div>',
+  lr:'<div class="rdy-btns">'+[['L',s.ev==='ox'?'O':'◀'],['R',s.ev==='ox'?'X':'▶']].map(q=>'<button type="button" data-r="'+q[0]+'"><b>'+q[1]+'</b></button>').join('')+'</div><p>두 버튼을 한 번씩 눌러 보세요</p>',
+  stick:'<div class="rdy-btns"><div class="rdy-stick" id="rdyStick"><i></i></div><button type="button" data-r="F"><b>'+(s.ev==='water'?'💦':'❄')+'</b><small>'+(s.ev==='water'?'발사':'던지기')+'</small></button></div><p>왼쪽 스틱을 <b>끌어 보고</b>, 오른쪽 버튼을 눌러 보세요</p>',
+  btn:'<div class="rdy-btns">'+(RDY_BTN[s.ev]||RDY_BTN.memory).map(q=>'<button type="button" data-r="'+q[0]+'"><b>'+q[1]+'</b>'+(q[2]?'<small>'+q[2]+'</small>':'')+'</button>').join('')+'</div><p>버튼을 <b>한 번씩 모두</b> 눌러 보세요</p>'}[k];
+ const sensorUI=!sen?'':'<div class="rdy-mode">'+(P.mode==='sensor'?'<span class="'+(k==='blow'||k==='tap'?P.mic:P.motion?'ok':'')+'">'+(inputType()==='blow'?(P.mic?'✔ 마이크 연결됨':'✖ 마이크를 못 써서 버튼으로 해요'):P.motion?'✔ 동작센서 연결됨':P.motionState==='checking'?'… 센서 확인 중':'✖ 동작센서 신호 없음')+'</span><button type="button" class="btn sub" id="rdyToTap">버튼으로 하기</button>':'<span>👆 버튼 조작</span><button type="button" class="btn sub" id="rdyToSen">센서로 하기</button>')+(wait?'<button type="button" class="btn sub" id="rdyRetry">센서 허용·다시 확인</button>':'')+'</div>';
+ const kart=s.ev==='kart'?'<label class="rdy-gfx">그래픽 <select id="rdyKart"><option value="auto">자동 (권장)</option><option value="3d">3D 고정</option><option value="lite">경량 고정</option></select></label>':'';
+ el.innerHTML='<div class="rdy-info"><h2>'+evName(s.ev,s.relay)+'</h2><p>'+(s.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 오면 흔들거나 연타하세요!':s.ev==='memory'?memHow(s.teamMode):e.how)+'</p>'+sensorUI+kart+'</div><div class="rdy-test"><div class="rdy-t">조작 테스트</div>'+test+'<button type="button" class="btn" id="rdyBtn" disabled>테스트를 먼저 해 주세요</button></div>';
+ el.querySelectorAll('[data-r]').forEach(q=>q.onpointerdown=ev=>{ev.preventDefault();rdyHit(q.dataset.r);q.classList.add('press');setTimeout(()=>q.classList.remove('press'),90)});
+ const st=$('#rdyStick');if(st){let o=null;const knob=st.firstChild;st.onpointerdown=ev=>{ev.preventDefault();o=[ev.clientX,ev.clientY];st.setPointerCapture?.(ev.pointerId)};
+  st.onpointermove=ev=>{if(!o)return;let x=ev.clientX-o[0],y=ev.clientY-o[1];if(document.body.classList.contains('land-force'))[x,y]=[y,-x];const d=Math.hypot(x,y),q=Math.min(1,34/(d||1));knob.style.transform='translate('+x*q+'px,'+y*q+'px)';if(d>24)rdyHit('S')};
+  st.onpointerup=st.onpointercancel=()=>{o=null;knob.style.transform=''}}
+ if($('#rdyToTap'))$('#rdyToTap').onclick=()=>{rdyReset();setMode('tap')};
+ if($('#rdyToSen'))$('#rdyToSen').onclick=()=>{rdyReset();setMode('sensor')};
+ if($('#rdyRetry'))$('#rdyRetry').onclick=()=>{rdyReset();retryMotion()};
+ const g=$('#rdyKart');if(g){g.value=KP.mode||'auto';g.onchange=()=>kartChangeMode(g.value)}
+ $('#rdyBtn').onclick=()=>{if(!RDY.ok)return;RDY.on=true;vib([30,40,30]);rdySend();rdyBuild()};
+ rdyShow()
+}
+function rdyNeed(){const k=rdyKind();return k==='stick'?['S','F']:k==='tilt'||k==='lr'?['L','R']:k==='btn'?(RDY_BTN[P.st.ev]||RDY_BTN.memory).map(q=>q[0]):null}
+function rdyHit(c){
+ if(!RDY.el||RDY.on)return;const k=rdyKind(),need=rdyNeed();
+ if(need){if(!need.includes(c)||RDY.hits.has(c))return;RDY.hits.add(c);vib(25)}
+ else if(c===k&&(k==='shake'||k==='tap')){if(RDY.n>=5)return;RDY.n++;vib(25);const b=$('#rdyBig');if(b){b.classList.add('press');setTimeout(()=>b.classList.remove('press'),110)}}
+ else return;
+ rdyShow()
+}
+function rdyShow(){
+ const el=RDY.el;if(!el||RDY.on)return;const k=rdyKind(),need=rdyNeed();
+ RDY.ok=need?need.every(c=>RDY.hits.has(c)):k==='blow'?RDY.hold>=.6:RDY.n>=5;
+ el.querySelectorAll('[data-r],[data-h]').forEach(q=>q.classList.toggle('ok',RDY.hits.has(q.dataset.r||q.dataset.h)));$('#rdyStick')?.classList.toggle('ok',RDY.hits.has('S'));
+ const n=$('#rdyN');if(n){n.textContent=k==='blow'?Math.min(100,Math.round(RDY.hold/.6*100))+'%':RDY.n+' / 5';n.classList.toggle('ok',RDY.ok)}
+ const b=$('#rdyBtn');if(b){b.disabled=!RDY.ok;b.textContent=RDY.ok?'준비 완료!':'테스트를 먼저 해 주세요'}
+}
+function rdyFrame(){
+ if(!RDY.el||RDY.on)return;const now=performance.now(),dt=Math.min(.1,(now-RDY.last)/1000);RDY.last=now;const k=rdyKind();
+ if(k==='tilt'){const x=P.motion||P.orientationReady?P.gam||0:0,q=$('#rdyBall');if(q)q.style.left='calc('+(50+x*42)+'% - 26px)';if(x<-.45)rdyHit('L');else if(x>.45)rdyHit('R')}
+ else if(k==='blow'&&P.an){P.an.getFloatTimeDomainData(P.buf);let s=0;for(const v of P.buf)s+=v*v;const r=Math.sqrt(s/P.buf.length);P.lvl+=(r-P.lvl)*.4;const q=$('#rdyMic');if(q)q.style.width=clamp(P.lvl/.35,0,1)*100+'%';if(P.lvl>.07&&RDY.hold<.6){RDY.hold+=dt;rdyShow()}}
+}
 /* ----- 폰: 내 썰매 3인칭 화면 ----- */
 const PV={r:null,sc:null,cam:null,cv:null,world:null,me:null,others:new Map(),roster:new Map(),x:.5,y:0,srv:null,state:null,ready:false,course:null,last:0,popT:0,ack:0,pending:[],acc:0};
 function pvReady(){return !!(window.THREE&&PV.course&&PV.ready)}
@@ -6481,9 +6587,9 @@ function tapStep(){if(P.st.phase!=='play'||inputType()!=='shake'||P.mode==='sens
 function hitPad(){const p=$('#pad');if(p){p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),70)}}
 function onMotion(e){
   const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
-  if(!P.motion){P.motion=true;P.motionPerm=true;P.motionState='granted';if(P.st.phase==='lobby'){P.renderKey='';renderPlayer()}}
+  if(!P.motion){P.motion=true;P.motionPerm=true;P.motionState='granted';rdyBuild();if(P.st.phase==='lobby'){P.renderKey='';renderPlayer()}}
   const mag=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z),now=performance.now();
-  if(P.armed&&mag>16&&now-P.lastStep>140){P.armed=false;P.lastStep=now;if(P.st.phase==='play'&&inputType()==='shake'&&P.mode==='sensor'){P.shake++;hitPad()}}
+  if(P.armed&&mag>16&&now-P.lastStep>140){P.armed=false;P.lastStep=now;if(P.mode==='sensor')rdyHit('shake');if(P.st.phase==='play'&&inputType()==='shake'&&P.mode==='sensor'){P.shake++;hitPad()}}
   else if(mag<12)P.armed=true;
   // 기울기: 중력을 화면(가로/세로) 기준으로 돌려서 좌우 성분만 사용
   if(P.flip===undefined)P.flip=IOS?-1:1;
@@ -6501,7 +6607,7 @@ function onOrient(e){
 // 마이크 측정 + 전송 루프
 function micLoop(){
   requestAnimationFrame(micLoop);
-  ovFrame();caPhoneFrame();try{kartPhoneFrame(performance.now())}catch(e){kartPhoneFallback(e)}
+  rdyFrame();ovFrame();caPhoneFrame();try{kartPhoneFrame(performance.now())}catch(e){kartPhoneFallback(e)}
   if(inputType()==='ox'&&P.mode==='sensor'&&OXP.asking&&P.motion){if(P.gam<-.45&&OXP.sel!==1)oxPick(1);else if(P.gam>.45&&OXP.sel!==0)oxPick(0)}
   {const n=performance.now();if((PV.cv&&PV.cv.isConnected)||(RV.cv&&RV.cv.isConnected)||(SP.cv&&SP.cv.isConnected))perfStep(PERF_P,n-(PERF_P.last||n),perfApplyPhone);PERF_P.last=n}
   if(inputType()==='tilt'){const x=P.mode==='tap'?P.tiltBtn:P.gam;P.tilt=x||0;const tb=$('#tb');if(tb)tb.style.left=`calc(${50+x*42}% - 26px)`}
