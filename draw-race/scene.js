@@ -144,6 +144,9 @@ class Stage{
   }
   initFx(){const N=420,g=new T.IcosahedronGeometry(1,0);this.fxN=N;this.fx=new T.InstancedMesh(g,new T.MeshBasicMaterial(),N);this.fx.frustumCulled=false;this.s.add(this.fx);this.ps=Array.from({length:N},()=>({l:0}));this.fi=0;const z=mat(0,-99,0,0,0,0);for(let i=0;i<N;i++){this.fx.setMatrixAt(i,z);this.fx.setColorAt(i,col('#fff'))}}
   puff(x,y,z,n,cs,sp=3,up=3,size=.16,grav=9){for(let k=0;k<n;k++){const i=this.fi=(this.fi+1)%this.fxN,p=this.ps[i],a=Math.random()*6.28,s=Math.random()*sp;Object.assign(p,{x,y,z,vx:Math.cos(a)*s,vy:up*(.4+Math.random()*.8),vz:Math.sin(a)*s,l:.5+Math.random()*.6,s:size*(.6+Math.random()*.8),g:grav});p.L=p.l;this.fx.setColorAt(i,col(cs[k%cs.length]));this.fx.instanceColor.needsUpdate=true}}
+  stepFx(dt){const tm=this.m,Z=this._z||(this._z=mat(0,-99,0,0,0,0));
+    for(let i=0;i<this.fxN;i++){const p=this.ps[i];if(p.l<=0)continue;p.l-=dt;if(p.l<=0){this.fx.setMatrixAt(i,Z);continue}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y=Math.max(.05,p.y+p.vy*dt);p.z+=p.vz*dt;const s=p.s*Math.min(1,p.l/p.L*1.6);this.fx.setMatrixAt(i,tm.makeScale(s,s,s).setPosition(p.x,p.y,p.z))}
+    this.fx.instanceMatrix.needsUpdate=true;}
   event(e){const r=this.runners[e.i];if(!r)return;const x=r.x,z=r.z;
     if(EMOJI[e.k])this.say(e.i,EMOJI[e.k],e.k==='sleep'?1.9:1.2);
     if(e.k==='trip'||e.k==='crash')this.puff(x+.8,.4,z,9,['#f7e3c8','#ffffff','#ffd23f']);
@@ -222,8 +225,7 @@ class Stage{
       if(r.emT>0){r.emT-=dt;r.em.visible=true;const s=px*1.55*w*Math.min(1,(r.em0-r.emT)*7+.3);r.em.scale.set(s,s,1);r.em.position.set(bx,by,bz).addScaledVector(up,hh+s*.5)}else r.em.visible=false;
       if(r.i===lead){const s=px*1.35*w;this.crown.visible=!r.em.visible;this.crown.scale.set(s,s,1);this.crown.position.set(bx,by,bz).addScaledVector(up,hh+s*.42)}}
     // 입자
-    for(let i=0;i<this.fxN;i++){const p=this.ps[i];if(p.l<=0)continue;p.l-=dt;if(p.l<=0){this.fx.setMatrixAt(i,zero);continue}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y=Math.max(.05,p.y+p.vy*dt);p.z+=p.vz*dt;const s=p.s*Math.min(1,p.l/p.L*1.6);this.fx.setMatrixAt(i,A.t.makeScale(s,s,s).setPosition(p.x,p.y,p.z))}
-    this.fx.instanceMatrix.needsUpdate=true;
+    this.stepFx(dt);
     for(const c of this.crowd){c.visible=Math.abs(c.userData.cx-this.mid)<85;c.position.y=Math.abs(Math.sin(t*(race?6:2.6)+c.userData.r*1.1))*(race?.28:.1)}
   }
   /* 중계 카메라: 모든 참가자(발끝~이름표)가 화면 안에 들어오는 가장 가까운 자리를 매 순간 계산 */
@@ -248,11 +250,11 @@ class Stage{
     const c=this.cam;c.position.set(mid,0,0).addScaledVector(R,X).addScaledVector(U,Yc).addScaledVector(f,Z);
     c.up.copy(U);c.lookAt(v.copy(c.position).add(f));c.updateMatrixWorld();
   }
-  render(){this.r.render(this.s,this.cam)}
+  render(){if(this.fx.parent!==this.s)this.s.add(this.fx);this.r.render(this.s,this.cam)}
   /* 점검용: 화면 밖으로 나간 참가자 수 */
   outside(){const v=new V3();let k=0;for(const r of this.runners)for(const y of[0,2.6*this.scale]){v.set(r.x,y+Math.max(0,r.y),r.z).project(this.cam);if(Math.abs(v.x)>1||Math.abs(v.y)>1){k++;break}}return k}
   adapt(ms){this._ms=mix(this._ms||16,ms,.05);if(this._ms>27&&this.pr>.75&&(this._c=(this._c||0)+1)>45){this.pr=Math.max(.75,this.pr-.25);this._c=0}}
 }
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-window.RaceStage=Stage;window.ANIMALS=ANIMALS;
+window.StageKit={col,mat,merge,box,cyl,ball,rr,clamp,mix};window.RaceStage=Stage;window.ANIMALS=ANIMALS;
 })();
