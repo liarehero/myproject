@@ -107,3 +107,4 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(440px,92vw);margin:aut
 #table section{padding:16px 18px;border-top-width:8px}#table h4{font-size:clamp(22px,2vw,32px)}#table h4 span{color:var(--t)}#table p{gap:8px;margin-top:12px}#table .chip{font-size:clamp(17px,1.5vw,24px);padding-right:14px;border-radius:26px}#table .chip .por{height:clamp(40px,3.4vw,54px)}
 .seg input:checked+span{background:#fff0f4}#stageBox{background:#0b1130}
 @media(max-width:860px){#host{grid-template:auto minmax(220px,46vh) 1fr/1fr}}
+#bots{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:700}#bots button{background:#eaeefb;border-radius:8px;padding:6px 10px;font-weight:600}#bots button:hover{background:#d9e0f7}#botOff{color:#b3123c}#plist .bot{border-style:dashed}

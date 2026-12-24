@@ -72,21 +72,28 @@ function startNet(keep){
 }
 function drawQR(){const u=location.origin+location.pathname+'?r='+H.code;$('#code').textContent=H.code;$('#joinUrl').textContent=(location.host+location.pathname).replace(/index\.html$/,'');
   try{const q=qrcode(0,'M');q.addData(u);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){$('#qr').textContent=u}}
-function save(){if(ss)store.set('room',{code:H.code,pl:[...H.pl.values()].map(({id,name,a,c,man})=>({id,name,a,c,man}))},ss)}
+function save(){if(ss)store.set('room',{code:H.code,pl:[...H.pl.values()].map(({id,name,a,c,man,bot})=>({id,name,a,c,man,bot}))},ss)}
 function assign(){ // 동물×색 조합이 겹치지 않게, 적게 나온 동물부터 무작위
   const used=new Set,ca=Array(10).fill(0),cc=Array(10).fill(0);for(const p of H.pl.values()){used.add(p.a*10+p.c);ca[p.a]++;cc[p.c]++}
   let best=[],s=1e9;for(let a=0;a<10;a++)for(let c=0;c<10;c++){if(used.has(a*10+c))continue;const v=ca[a]*3+cc[c];if(v<s){s=v;best=[]}if(v===s)best.push([a,c])}return best[DR.seed()%best.length]}
 function addPlayer(id,name,man){
   if(H.pl.size>=MAX)return null;let nm=name,k=2;const ns=new Set([...H.pl.values()].map(p=>p.name));while(ns.has(nm))nm=name.slice(0,7)+k++;
   const[a,c]=assign(),p={id,name:nm,a,c,man,seen:Date.now()};H.pl.set(id,p);Snd.tone(500+H.pl.size*18,.12,'triangle',.2,900);return p}
+/* 연습 선수: 학생 없이 미리 돌려보기. 고른 숫자에 맞춰 넣고 뺌 */
+const BOTS='번개토끼,느긋한곰,용감한콩,졸린감자,춤추는귤,바람돌이,꼬마도넛,행운네잎,반짝단추,씩씩만두,수줍은별,구름빵,달리는무,웃는호두,통통튀김,새침한파,까만콩이,딸기폭탄,얼음과자,왕밤톨이,슈퍼당근,빙글도토리,초코송이,하품고래,꿀단지,물방울이,젤리왕자,콧노래,별사탕,팔랑나비,두부한모,호떡장수,민들레씨,찐빵대장,잠꾸러기,오뚝이,군고구마,솜사탕이,모래시계,종이배'.split(',');
+function setBots(n){const bots=[...H.pl.values()].filter(p=>p.bot),real=H.pl.size-bots.length;n=Math.min(n,MAX-real);
+  if(n<bots.length)DR.shuffle(bots).slice(n).forEach(p=>H.pl.delete(p.id));
+  else{const used=new Set([...H.pl.values()].map(p=>p.name));for(const nm of DR.shuffle(BOTS.filter(b=>!used.has(b))).slice(0,n-bots.length)){const p=addPlayer('b'+Math.random().toString(36).slice(2,10),nm,1);if(p)p.bot=1}}
+  save();changed();sendFull();return n}
 function join(m){
   const id=String(m.id||'').slice(0,12),name=cleanName(m.name);if(!/^[a-z0-9]{6,12}$/.test(id)||!name||H.ban.has(id)&&!m.again)return;if(m.again)H.ban.delete(id);
   const p=H.pl.get(id);if(p){const was=p.seen;p.seen=Date.now();if(m.hi)sendFull();if(Date.now()-was>14000)drawPlayers();return}
+  if(H.pl.size>=MAX){const b=[...H.pl.values()].find(p=>p.bot);if(b)H.pl.delete(b.id)} // 자리가 차면 연습 선수가 비켜 줌
   if(addPlayer(id,name)){save();changed(id)}sendFull()}
 function changed(id){drawPlayers();if(H.ph==='lobby')lobbyScene(id)}
 function markOff(){let c=false;for(const p of H.pl.values()){const off=!p.man&&Date.now()-p.seen>14000;if(off!==!!p.off){p.off=off;c=true}}if(c)drawPlayers()}
 function cheer(m){const i=H.list.findIndex(p=>p.id===m.id),p=H.pl.get(m.id);if(!p||!ST)return;const now=Date.now();if(now-(p.ch||0)<1200)return;p.ch=now;if(i>=0&&view().runners[i])view().say(i,['📣','💪','❤️','⚡'][DR.seed()%4],1);if(H.ph==='lobby'&&view().runners[i])view().runners[i].pop=isFall()?.35:.9}
-function sendFull(){if(!net)return;const m={s:H.sid,q:++H.q,f:1,ph:H.ph,k:[...H.ban],max:H.pl.size>=MAX?1:0,n:[...H.pl.values()].map(p=>[p.id,p.name,p.a,p.c])};
+function sendFull(){if(!net)return;const m={s:H.sid,q:++H.q,f:1,ph:H.ph,k:[...H.ban],max:H.pl.size>=MAX&&![...H.pl.values()].some(p=>p.bot)?1:0,n:[...H.pl.values()].map(p=>[p.id,p.name,p.a,p.c])};
   if(H.ph!=='lobby'){m.l=H.list.map(p=>p.id);m.c=H.list.map(p=>p.c)}
   if(H.ph==='race'||H.ph==='count')Object.assign(m,tick());
   if(H.ph==='result'){m.g=H.vfall?'fall':'race';m.o=H.race.order;m.rs=[...H.opened].map(i=>[i,H.res[i].e,H.res[i].n,H.res[i].col])}
@@ -94,7 +101,7 @@ function sendFull(){if(!net)return;const m={s:H.sid,q:++H.q,f:1,ph:H.ph,k:[...H.
 function tick(){const R=H.race;if(R&&H.vfall)return{g:'fall',a:R.p.map(p=>p.st==='cloud'?0:p.st==='fall'?1:2),o:R.order,fn:R.order.length,rs:R.order.map(i=>{const t=H.types[R.p[i].ti];return[i,t.e,t.n||'결과',TCOL[R.p[i].ti%TCOL.length]]})};return R?{x:R.p.map(p=>Math.round(Math.min(1,p.x/R.L)*1000)),o:R.ranks(),fn:R.order.length}:{}}
 
 function drawPlayers(){const n=H.pl.size;$('#pn').textContent=n;show('#empty',!n&&H.ph==='lobby'&&!!ST);
-  $('#plist').innerHTML=[...H.pl.values()].map(p=>`<button data-id="${esc(p.id)}" class="${p.off?'off':''}" style="--c:${COLORS[p.c]}" title="눌러서 빼기">${esc(p.name)}</button>`).join('');refresh()}
+  $('#plist').innerHTML=[...H.pl.values()].map(p=>`<button data-id="${esc(p.id)}" class="${p.off?'off':''}${p.bot?' bot':''}" style="--c:${COLORS[p.c]}" title="눌러서 빼기">${esc(p.name)}</button>`).join('');show('#botOff',[...H.pl.values()].some(p=>p.bot));refresh()}
 function refresh(){
   const n=H.pl.size,fixed=H.types.reduce((s,t)=>s+(t.r?0:t.c),0),rest=H.types.find(t=>t.r),s=$('#sum');s.className='';
   if(fixed>n&&n){s.className='warn';s.textContent=`정해 둔 결과가 ${fixed}개라 참가자보다 ${fixed-n}개 많아요. 목록 아래쪽부터 빠져요.`}
@@ -197,6 +204,7 @@ function lobby(){clearTimeout(revT);H.ph='lobby';H.race=null;show('#result',fals
 
 function bindHost(){
   $('#plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=H.pl.get(b.dataset.id);H.pl.delete(p.id);if(!p.man)H.ban.add(p.id);save();changed();sendFull();toast(p.name+jo(p.name,'을','를')+' 뺐어요')};
+  $('#bots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.b==='r'?5+DR.seed()%36:+b.dataset.b,k=setBots(n);toast(n?`연습 선수 ${k}명이 준비됐어요`:'연습 선수를 모두 뺐어요')};
   $('#types').addEventListener('input',e=>{const t=H.types[e.target.closest('.type').dataset.i];if(e.target.className==='em')t.e=e.target.value;else t.n=e.target.value;saveTypes()});
   $('#types').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.type').dataset.i,T=H.types;if(b.dataset.d)T[i].c=Math.max(0,Math.min(MAX,T[i].c+ +b.dataset.d));else if(b.dataset.v){const j=i+ +b.dataset.v;[T[i],T[j]]=[T[j],T[i]]}else T.splice(i,1);saveTypes();drawTypes()};
   $('#btnType').onclick=()=>{if(H.types.length>=20)return toast('결과는 20종류까지 넣을 수 있어요');const r=H.types.findIndex(t=>t.r);H.types.splice(r,0,{e:'⭐',n:'',c:1,r:false});saveTypes();drawTypes();document.querySelectorAll('.type .nm')[r].focus()};
