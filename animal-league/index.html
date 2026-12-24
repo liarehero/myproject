@@ -1420,7 +1420,7 @@ const PTS=[10,8,7,6,5,4,3,2];
 function competitionRank(rows,p,metric){return 1+rows.reduce((n,q)=>n+(metric(q)>metric(p)?1:0),0)}
 function rankIsShared(rows,p,metric){return rows.filter(q=>metric(q)===metric(p)).length>1}
 function awardPoints(rank){return PTS[rank-1]??1}
-function eventMetric(k){return k==='carol'?(p=>p.g.caValue||0):k==='memory'?(p=>p.g.pairs||0):k==='ox'?(p=>p.g.ok):k==='rhythm'?(p=>p.g.score):k==='water'?(p=>p.g.pt||0):k==='snow'?(p=>p.g.hits||0):['rps','penalty'].includes(k)?(p=>p.g.points||0):null}
+function eventMetric(k){return k==='carol'?(p=>p.g.caValue||0):k==='memory'?(p=>p.g.pairs||0):['ox','flag'].includes(k)?(p=>p.g.ok||0):k==='rhythm'?(p=>p.g.score):k==='water'?(p=>p.g.pt||0):k==='snow'?(p=>p.g.hits||0):['rps','penalty'].includes(k)?(p=>p.g.points||0):null}
 function eventRank(rows,p,k){const metric=eventMetric(k);return metric?competitionRank(rows,p,metric):rows.indexOf(p)+1}
 function teamPoints(players,key){return TEAM.map((_,i)=>players.reduce((sum,p)=>sum+(p.team===i?(Number(p[key])||0):0),0))}
 function winningTeam(scores){return scores[0]===scores[1]?-1:scores[0]>scores[1]?0:1}
