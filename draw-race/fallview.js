@@ -118,7 +118,7 @@ class FallView{
     f.bumps.forEach((b,i)=>{const u=F?clamp((f.t-b.t)*4,0,1):1,z=Math.sin(u*PI),o=this.bumps[i];o.scale.set(1+.2*z,1+.2*z,1);o.gl.material.opacity=.5+.5*(1-u);const g=b.r*(5.6+3*(1-u));o.gl.scale.set(g,g,1)});this.ports.forEach((o,i)=>o.rotation.z=t*(i%2?2.4:-2.4));
     this.bulbs.forEach((b,i)=>b.material.opacity=.34+.5*Math.pow(Math.max(0,Math.sin(t*(F?5:2.2)-i*.9)),2));
     f.bins.forEach((b,i)=>{const o=this.lids[i];o.visible=b.n>=b.cap;if(o.visible){const u=clamp((f.t-b.full)*4,0,1),h=clamp((f.t-(b.hit||-9))*6,0,1);o.scale.x=Math.max(.01,1-Math.pow(1-u,3));o.position.y=f.binH-.16+.3*Math.sin(h*PI)}});this.drawSigns();
-    const H=st.h||600,tan=Math.tan(this.cam.fov*PI/360),w=2*this.dist*tan/H,px=this.n<=10?27:this.n<=20?22:this.n<=30?17.5:16,hh=px*w;
+    const H=st.h||600,tan=Math.tan(this.cam.fov*PI/360),w=2*this.dist*tan/H,px=(this.n<=10?27:this.n<=20?22:this.n<=30?17.5:16)*clamp(H/640,.56,1.25),hh=px*w;
     for(const q of this.runners){q.tag.scale.set(hh*q.tag.userData.ar,hh,1);{const up=this.cy+this.hv-1.1;q.tag.position.set(q.x,Math.min(q.y-r*1.02,up),r+.3);q.tag.material.opacity=q.y-r*1.02>up+.5?.75:1}if(q.emT>0){q.emT-=dt;q.em.visible=true;const s=r*1.2*Math.min(1,(q.em0-q.emT)*8+.3);q.em.scale.set(s,s,1);q.em.position.set(q.x+r*.8,q.y+r*.9,r+.5)}else q.em.visible=false}
     st.stepFx(dt);
   }
