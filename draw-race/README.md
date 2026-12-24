@@ -25,6 +25,7 @@
 
 ## 파일
 - `fall.js` 구슬 폭포 계산, `fallview.js` 구슬 폭포 화면
+- `assets/cabinet.webp`(핀볼 머신·오락실), `fallparts.glb`, `raceparts.glb`는 블렌더로 제작. 느린 PC에서는 빛 번짐·그림자·해상도를 차례로 자동으로 낮춤
 - `sim.js` 레이스 계산, `scene.js` 3D 화면·카메라, `app.js` 방·폰·결과, `style.css`
 - 파일을 고치면 `index.html`과 `app.js`의 `?v=` 숫자를 올려야 학생 폰에 바로 반영됨
 
