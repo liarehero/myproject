@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main id="home" class="screen">
@@ -31,7 +31,7 @@
     </div>
     <div id="raceBar" hidden>
       <div class="track"><i id="trackFill"></i><div id="dots"></div><em>결승</em></div>
-      <p id="talk" aria-live="polite"></p>
+      <div class="line"><p id="talk" aria-live="polite"></p><ol id="podium" aria-label="경기 현황"></ol></div>
     </div>
     <div class="tools"><button id="btnSound" class="tool">소리 켜짐</button><button id="btnFull" class="tool">전체화면</button></div>
   </header>
@@ -60,7 +60,6 @@
         <label><input type="radio" name="len" value="long"><span>길게<small>75초</small></span></label></fieldset>
       <div id="go"><button class="btn big" id="btnStart" disabled>출발!</button></div>
     </div>
-    <div id="board" hidden><h3>실시간 순위</h3><ol id="rows"></ol><div id="zones" hidden></div></div>
   </aside>
   <section id="result" hidden>
     <header><h2 id="resT">결과 공개</h2><div class="rbtn"><button class="btn dark" id="btnOpenAll">모두 열기</button><button class="btn dark" id="btnTable" hidden>결과표</button><button class="btn dark" id="btnCopy" hidden>복사</button><button class="btn" id="btnAgain" hidden>같은 인원으로 한 판 더</button><button class="btn dark" id="btnLobby" hidden>대기실</button></div></header>
@@ -82,8 +81,8 @@
 <div id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="sim.js?v=6"></script>
-<script src="fall.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="sim.js?v=7"></script>
+<script src="fall.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -108,3 +108,12 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(440px,92vw);margin:aut
 .seg input:checked+span{background:#fff0f4}#stageBox{background:#0b1130}
 @media(max-width:860px){#host{grid-template:auto minmax(220px,46vh) 1fr/1fr}}
 #bots{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:700}#bots button{background:#eaeefb;border-radius:8px;padding:6px 10px;font-weight:600}#bots button:hover{background:#d9e0f7}#botOff{color:#b3123c}#plist .bot{border-style:dashed}
+
+/* 경기 중에는 옆 패널 없이 넓게, 위쪽에 1~3위만 */
+#host.live{grid-template-columns:1fr}.live #side{display:none}.live #top{padding:9px 16px 10px}.live .track{height:20px;margin-left:4px}.live .track em{top:-1px}.live #dots b{width:14px;height:14px;margin:-7px}.live #dots b.first{width:20px;height:20px;margin:-10px}
+.live .tools{flex-direction:row}
+.line{display:flex;align-items:center;gap:16px;margin-top:7px}#talk{flex:1;min-width:0;margin:0 0 0 4px;font-size:clamp(20px,2vw,32px)}
+#podium{list-style:none;padding:0;margin:0;display:flex;gap:8px;flex:none}#podium li{display:flex;align-items:center;height:42px;padding:0 14px 0 6px;border-radius:21px;background:#2b346f;font-weight:800;font-size:18px;white-space:nowrap}
+#podium b{font-family:var(--dis);font-weight:400;font-size:22px;width:26px;text-align:center}#podium .por{height:40px;margin:0 4px 0 -2px}#podium .p1{background:linear-gradient(#ffd75e,#ffab2e);color:#12173a}#podium .p2{background:linear-gradient(#e3e9f7,#b3bfdc);color:#12173a}#podium .p3{background:linear-gradient(#f0b184,#cf7f4a);color:#12173a}
+@media(max-width:860px){.line{flex-wrap:wrap;gap:6px}#talk{flex-basis:100%}#podium li{height:32px;font-size:14px;padding-right:9px}#podium .por{height:30px}}
+#podium.zones{gap:6px;max-width:66%;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}#podium.zones li{height:34px;font-size:15px;padding:0 10px;gap:6px;border-radius:10px;border-bottom:3px solid var(--t)}#podium.zones em{font-style:normal}#podium.zones b{font-family:inherit;font-weight:800;font-size:15px;width:auto;color:var(--t);font-variant-numeric:tabular-nums}#podium.zones .full{background:var(--t);color:#12173a}#podium.zones .full b{color:#12173a}

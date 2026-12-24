@@ -214,7 +214,7 @@ class Stage{
         else m=mat(o.sx,.12+.12*Math.sin(t*3+i),o.pz,.95,.95,.95,0,k==='rocket'?0:.25*Math.sin(t*1.6+i),k==='rocket'?.35:0);
         im.setMatrixAt(i,m)});im.instanceMatrix.needsUpdate=true}
     // 이름표: 화면에서 늘 같은 크기
-    const px=this.n<=12?32:this.n<=20?27:this.n<=30?23:21,H=this.h||600,tan=Math.tan(this.cam.fov*Math.PI/360),f=this._f;
+    const H=this.h||600,px=(this.n<=12?20:this.n<=20?17:this.n<=30?15:14)*Math.max(.85,H/790),tan=Math.tan(this.cam.fov*Math.PI/360),f=this._f;
     const lab=[];const lead=order&&order.length?order[0]:-1;this.crown.visible=false;
     for(const r of this.runners){const top=(r.y>0?r.y:r.y*.3)*sc+(r.p.a===2?3.35:2.75)*sc;A.v.set(r.x,top,r.z);const d=A.v.clone().sub(this.cam.position).dot(f),w=2*d*tan/H,hh=px*w;
       r.tag.scale.set(hh*r.tag.userData.ar,hh,1);
@@ -224,8 +224,8 @@ class Stage{
     lab.forEach((a,i)=>{let y=a.Y,go=true,g=0;while(go&&g++<12){go=false;for(let j=0;j<i;j++){const b=lab[j];if(Math.abs(a.X-b.X)<(a.W+b.W)/2+2&&y<b.y+px+1&&y+px+1>b.y){y=b.y+px+2;go=true}}}
       a.y=Math.min(y,H/2-px-2);const r=a.r,off=a.y-a.Y;r.lo=mix(r.lo||0,off,1-Math.exp(-dt*14));a.r=r});
     for(const{r,w,hh,top}of lab){A.v.set(r.x,top,r.z).addScaledVector(up,r.lo*w);const bx=A.v.x,by=A.v.y,bz=A.v.z;r.tag.position.copy(A.v);
-      if(r.emT>0){r.emT-=dt;r.em.visible=true;const s=px*1.55*w*Math.min(1,(r.em0-r.emT)*7+.3);r.em.scale.set(s,s,1);r.em.position.set(bx,by,bz).addScaledVector(up,hh+s*.5)}else r.em.visible=false;
-      if(r.i===lead){const s=px*1.35*w;this.crown.visible=!r.em.visible;this.crown.scale.set(s,s,1);this.crown.position.set(bx,by,bz).addScaledVector(up,hh+s*.42)}}
+      if(r.emT>0){r.emT-=dt;r.em.visible=true;const s=px*1.7*w*Math.min(1,(r.em0-r.emT)*7+.3);r.em.scale.set(s,s,1);r.em.position.set(bx,by,bz).addScaledVector(up,hh+s*.5)}else r.em.visible=false;
+      if(r.i===lead){const s=px*1.6*w;this.crown.visible=!r.em.visible;this.crown.scale.set(s,s,1);this.crown.position.set(bx,by,bz).addScaledVector(up,hh+s*.42)}}
     // 입자
     this.stepFx(dt);
 
@@ -234,12 +234,12 @@ class Stage{
   camera(dt){
     this.resize();const n=this.laneN,k=clamp((n-6)/30,0,1),pitch=mix(.44,.62,k),yaw=mix(.56,.34,k);
     const off=new V3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)),f=this._f=off.clone().negate(),R=new V3(Math.cos(yaw),0,-Math.sin(yaw)),U=new V3().crossVectors(R,f);
-    const W=this.w||1280,H=this.h||720,ty0=Math.tan(this.cam.fov*Math.PI/360),px=this.n<=12?32:27,mx=Math.min(W*.12,74),mt=px*2.7+10,mb=16;
+    const W=this.w||1280,H=this.h||720,ty0=Math.tan(this.cam.fov*Math.PI/360),px=20,mx=Math.min(W*.08,56),mt=px*2.6+8,mb=14;
     const tx=ty0*this.cam.aspect*(1-2*mx/W),cy=(mb-mt)/H,ty=ty0*(1-(mt+mb)/H); // 위쪽은 이름표 자리만큼 더 비움
     const run=this.racing,rs=this.runners;let lx=-1e9,lo0=1e9;for(const r of rs){lx=Math.max(lx,Math.min(r.x,this.L+4));lo0=Math.min(lo0,r.x)}if(!rs.length)lx=lo0=0;
     // 달리는 동안: 선두에서 뒤로 일정 거리 안의 무리(적어도 상위 3명)를 잡음. 출발 전·끝난 뒤: 전원
     const win=run?11*this.xs:1e9,near=rs.filter(r=>r.x>=lx-win),top=rs.slice().sort((p,q)=>(q.rank?1e6-q.rank:q.x)-(p.rank?1e6-p.rank:p.x)).slice(0,3),grp=run?[...new Set(near.concat(top))]:rs;
-    const back=run?lx-win*.55:(lx+lo0)/2;this.midS=this.midS==null||!run&&!this.wasRun?back:mix(this.midS,back,1-Math.exp(-dt*5));this.wasRun=run||this.wasRun;const mid=this.mid=this.midS,half=n<=6?6:7.5;
+    let gx=1e9;for(const r of grp)gx=Math.min(gx,r.x);const back=run?(gx+lx+4)/2:(lx+lo0)/2;this.midS=this.midS==null||!run&&!this.wasRun?back:mix(this.midS,back,1-Math.exp(-dt*5));this.wasRun=run||this.wasRun;const mid=this.mid=this.midS,half=run?Math.max(4.5,(lx+4-gx)/2):n<=6?6:7.5;
     {const u=this.sun,q=u.shadow.camera,e=Math.max(half+13,this.W/2+7),mx=Math.round(mid*2)/2;u.position.set(mx+12,34,18);u.target.position.set(mx,0,0);u.target.updateMatrixWorld();if(Math.abs((q.right||0)-e)>2){q.left=q.bottom=-e;q.right=q.top=e;q.near=1;q.far=90;q.updateProjectionMatrix()}}
     let A=-1e9,Bx=-1e9,C=-1e9,D=-1e9;const v=new V3(),tyOff=cy*ty0;
     const eat=(x,y,z)=>{v.set(x-mid,y,z);const X=v.dot(R),Yy=v.dot(U),Z=v.dot(f);A=Math.max(A,X-tx*Z);Bx=Math.max(Bx,-X-tx*Z);C=Math.max(C,Yy-(tyOff+ty)*Z);D=Math.max(D,-Yy+(tyOff-ty)*Z)};
@@ -250,7 +250,8 @@ class Stage{
     if(F.l==null)Object.assign(F,want);else for(const q in want)F[q]=mix(F[q],want[q],1-Math.exp(-dt*(want[q]>F[q]?(run?6:12):1.1)));
     const depX=-(F.l+F.r)/(2*tx),depY=-(F.t+F.b)/(2*ty),Z=Math.min(depX,depY);
     // y: Yy-(o+t)Z<=cy-(o+t)cz , -Yy+(o-t)Z<=-cy+(o-t)cz
-    const X=(F.l-F.r)/2,lo=F.t+(tyOff+ty)*Z,hi=-F.b+(tyOff-ty)*Z,Yc=(lo+hi)/2;
+    // 달릴 때 남는 가로 공간은 뒤가 아니라 앞쪽에 둠
+    const xl=F.l+tx*Z,xh=-F.r-tx*Z;this.lean=mix(this.lean??.5,run?.86:.5,1-Math.exp(-dt*2));const X=mix(xl,xh,this.lean),lo=F.t+(tyOff+ty)*Z,hi=-F.b+(tyOff-ty)*Z,Yc=(lo+hi)/2;
     const c=this.cam;c.position.set(mid,0,0).addScaledVector(R,X).addScaledVector(U,Yc).addScaledVector(f,Z);
     c.up.copy(U);c.lookAt(v.copy(c.position).add(f));c.updateMatrixWorld();
   }

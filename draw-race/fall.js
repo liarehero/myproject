@@ -1,8 +1,8 @@
 /* 구슬 폭포 — 캡슐들이 여러 층의 코스를 함께 내려가 구역 칸에 들어가는 계산 (화면과 분리)
-   y는 위쪽이 +. 층 사이 관문이 무리를 모아 주고, 칸은 정원이 차면 뚜껑이 닫혀 튕겨 낸다. */
+   y는 위쪽이 +. 멈추는 곳 없이 이어지고, 뒤처지면 빨라져 무리가 유지된다. 칸은 정원이 차면 뚜껑이 닫혀 튕겨 낸다. */
 (function(root){
 'use strict';
-const W=40,G=10,BASE=8.6,SH=24,TOP=7.4,FLOORS={short:2,normal:3,long:4};
+const W=40,G=10,BASE=8.6,SH=24,TOP=7.4,FLOORS={short:3,normal:4,long:5};
 class Fall{
   /* caps: [{ti:결과 번호, cap:정원}] 합계 = n */
   constructor(n,caps,opt={}){
@@ -15,12 +15,11 @@ class Fall{
     this.bins=c.map((b,i)=>{const w=min+free*cols[i]/tot,o={ti:b.ti,cap:b.cap,x0:x,x1:x+w,cols:cols[i],n:0,full:0};x+=w;return o});
     this.mills=[];this.bumps=[];this.ports=[];this.pins=[];this.ramps=[];
     // 층 구성: 맨 위는 핀밭, 가운데는 미끄럼 레일·풍차, 맨 아래는 구역으로 흩어 주는 아케이드
-    const mids=DR.rng(this.seed+9)()<.5?['ramps','mills']:['mills','ramps'];this.kinds=m===2?['ramps','arcade']:m===3?['pins','ramps','arcade']:['pins',...mids,'arcade'];
+    const alt=R()<.5?['ramps','mills']:['mills','ramps'];this.kinds=['pins'];for(let i=0;i<m-2;i++)this.kinds.push(alt[i%2]);this.kinds.push('arcade');
     this.kinds.forEach((k,i)=>this.floor(k,BASE+SH*(m-1-i),R));
-    this.gates=[];for(let i=m-1;i>=1;i--)this.gates.push({y:BASE+SH*i,open:0,first:0,in:new Set});
     this.p=Array.from({length:n},(_,i)=>({i,x:0,y:0,vx:0,vy:0,a:0,st:'cloud',at:2.4+R()*2.2,ph:i/n*Math.PI*2,kick:0,port:0,cool:0,still:0,ghost:0}));
     for(const p of this.p)this.cloud(p,0);
-    this.order=[];this.ev=[];this.lead=-1;this.leadT=0;this.quakeAt=BASE+SH*(m-1)-SH*(.45+R()*.2);
+    this.order=[];this.ev=[];this.quakeAt=BASE+SH*(m-1)-SH*(.45+R()*.2);
   }
   floor(kind,y0,R){
     const r=this.r,flip=R()<.5?1:-1,X=u=>W/2+flip*u*W/2,mid=y0+13.5,B=1.12;const M=[],U=[],P=[];
@@ -49,10 +48,7 @@ class Fall{
   ranks(){return this.order.concat(this.p.filter(p=>p.st!=='in').sort((a,b)=>a.y-b.y).map(p=>p.i))}
   step(dt){this.t+=dt;const h=dt/2;this.sub(h);this.sub(h);
     const live=this.p.filter(p=>p.st==='fall');
-    for(const g of this.gates){if(g.open||!g.first)continue;const rest=this.n-this.order.length;
-      if((g.in.size>=rest*.9&&this.t-g.first>1.3)||this.t-g.first>6.5||(g.in.size>=rest&&this.t-g.first>.9)){g.open=this.t;this.push('gate',null,{n:g.in.size,y:g.y})}}
     if(this.quakeAt&&live.length>2){const mean=live.reduce((a,p)=>a+p.y,0)/live.length;if(mean<this.quakeAt){this.quakeAt=0;this.push('quake');for(const p of live){p.vy=5+this.rnd()*5;p.vx+=(this.rnd()-.5)*12}}}
-    if(!this.order.length&&live.length===this.n){const l=live.reduce((a,p)=>p.y<a.y?p:a).i;if(l!==this.lead){this.leadT+=dt;if(this.leadT>.5){if(this.lead>=0)this.push('lead',this.p[l]);this.lead=l;this.leadT=0}}else this.leadT=0}
   }
   sub(dt){
     const R=this.rnd,r=this.r,bh=this.binH,live=[];for(const m of this.mills)m.a+=m.w*dt;
@@ -61,18 +57,16 @@ class Fall{
       if(p.st==='cloud'){this.cloud(p,dt);if(this.t>=p.at){p.st='fall';p.vx=p.dir*4+(R()-.5)*3;p.vy=0;this.push('drop',p)}continue}
       if(p.st==='in'){const k=Math.min(1,dt*7);p.x+=(p.sx-p.x)*k;p.y+=(p.sy-p.y)*k;p.a*=1-k;p.vx=p.vy=0;continue}
       live.push(p);const gap=p.y-mean; // 뒤처지면 빨라지고 너무 앞서면 느려짐
-      p.vy-=(G+(gap>2?Math.min(18,(gap-2)*2.2):0))*dt;const d=Math.exp(-(.22+(gap<-3&&p.vy<0?Math.min(4,(-gap-3)*.8):0))*dt);p.vx*=Math.exp(-.22*dt);p.vy*=d;const v=Math.hypot(p.vx,p.vy),mv=gap>5?19:15;if(v>mv){p.vx*=mv/v;p.vy*=mv/v}
+      p.vy-=(G+(gap>1.5?Math.min(26,(gap-1.5)*2.6):0))*dt;const d=Math.exp(-(.22+(gap<-2.5&&p.vy<0?Math.min(5,(-gap-2.5)*.9):0))*dt);p.vx*=Math.exp(-.22*dt);p.vy*=d;const v=Math.hypot(p.vx,p.vy),mv=gap>4?22:15;if(v>mv){p.vx*=mv/v;p.vy*=mv/v}
       const y0=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=(-p.vx/r*.55-p.a*1.6)*dt;p.cool-=dt;
-      // 관문: 닫혀 있으면 위에 쌓여 기다림
-      let wait=false;for(const g of this.gates){if(g.open||y0<g.y)continue;if(p.y<g.y+9)wait=true;if(p.y-r<g.y+.35){p.y=g.y+.35+r;if(p.vy<0)p.vy*=-.32;p.vx*=1-1.2*dt;if(!g.first){g.first=this.t;this.push('wait',p)}}if(p.y<g.y+5.5)g.in.add(p.i)}
       // 0.7초 동안 거의 제자리면 끼인 것: 세게 튕기고 잠깐 핀을 통과시킴
-      if((p.still+=dt)>.7){if(!wait&&Math.hypot(p.x-(p.ax??-99),p.y-(p.ay??-99))<.7){p.vx=(R()-.5)*9;p.vy=3+R()*4;p.ghost=.45}p.ax=p.x;p.ay=p.y;p.still=0}
+      if((p.still+=dt)>.7){if(Math.hypot(p.x-(p.ax??-99),p.y-(p.ay??-99))<.7){p.vx=(R()-.5)*9;p.vy=3+R()*4;p.ghost=.45}p.ax=p.x;p.ay=p.y;p.still=0}
       p.ghost-=dt;const solid=p.ghost<=0;
       if(p.x<r){p.x=r;p.vx=Math.abs(p.vx)*.65+.3}if(p.x>W-r){p.x=W-r;p.vx=-Math.abs(p.vx)*.65-.3}if(p.y>this.H-r){p.y=this.H-r;p.vy=-Math.abs(p.vy)*.4}
       if(solid)for(const o of this.pins)if(Math.abs(o.y-p.y)<2&&this.round(p,o.x,o.y,o.r,.52)){if(this.t-o.t>.15&&v>2.5)this.push('pin',p);o.t=this.t;p.vx+=(R()-.5)*1.1}
       if(solid)for(const o of this.bumps)if(this.round(p,o.x,o.y,o.r,.6)){const nx=(p.x-o.x),ny=(p.y-o.y),l=Math.hypot(nx,ny)||1,s=7+R()*3;p.vx=nx/l*s+(R()-.5)*2;p.vy=ny/l*s+1;if(this.t-o.t>.12)this.push('bump',p,{x:o.x,y:o.y});o.t=this.t}
       for(const m of this.mills)if(Math.abs(m.y-p.y)<5)for(let q=0;q<2;q++)this.bar(p,m,m.a+q*Math.PI/2);
-      for(const m of this.ramps)if(Math.abs(m.y-p.y)<5&&this.bar(p,m,m.a)>.5){const u=p.vx*m.s;if(u<9)p.vx+=m.s*5.5*dt}
+      for(const m of this.ramps)if(Math.abs(m.y-p.y)<5&&this.bar(p,m,m.a)>.5){const u=p.vx*m.s;if(u<(gap>2?15:9))p.vx+=m.s*(gap>2?11:5.5)*dt}
       if(p.cool<0&&p.port<2)for(const o of this.ports)if(Math.hypot(p.x-o.x,p.y-o.y)<o.r*.8){this.push('portal',p,{x:o.x,y:o.y,ox:o.ox,oy:o.oy});p.x=o.ox;p.y=o.oy;p.vx=(R()-.5)*7;p.vy=1;p.port++;p.cool=1;break}
       if(p.y<bh+r){const b=this.bins.find(b=>p.x<b.x1)||this.bins[this.bins.length-1];
         if(b.n>=b.cap){if(p.vy<=.5||p.y<bh+r*.7)this.kick(p,b)}
