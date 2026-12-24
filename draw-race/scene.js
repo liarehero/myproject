@@ -204,7 +204,7 @@ class Stage{
     for(const m of[this.sh,this.rideB,this.rideR])m.instanceMatrix.needsUpdate=true;
     // 장애물·아이템
     const rt=race?race.t:0;
-    for(const k in this.objs){const im=this.oim[k];this.objs[k].forEach((o,i)=>{let m;
+    const[vx0,vx1]=this.viewX();for(const k in this.objs){const im=this.oim[k];let cnt=0;this.objs[k].forEach((o,i)=>{if(o.sx<vx0||o.sx>vx1||o.got!=null&&k!=='pad'&&k!=='mud')return;let m; // 화면에 보이는 구간만
         if(k==='hurdle'){const f=o.hit!=null?clamp((rt-o.hit-.1)*5,0,1):0;m=mat(o.sx+f*.3,.03,o.pz,1,1,Math.min(1,this.g*.9),0,0,-f*1.5)}
         else if(k==='pad'){const f=o.got!=null?clamp((rt-o.got)*4,0,1):1;m=mat(o.sx,0,o.pz,1,1+.9*Math.sin(f*Math.PI)*(o.got!=null?1:0),1)}
         else if(k==='mud')m=mat(o.sx,.01,o.pz,1,1,Math.min(1.2,this.g*.95));
@@ -212,7 +212,7 @@ class Stage{
         else if(k==='banana')m=mat(o.sx,.02,o.pz,1,1,1,0,o.lane*1.3,0);
         else if(k==='pillow')m=mat(o.sx,.02,o.pz);
         else m=mat(o.sx,.12+.12*Math.sin(t*3+i),o.pz,.95,.95,.95,0,k==='rocket'?0:.25*Math.sin(t*1.6+i),k==='rocket'?.35:0);
-        im.setMatrixAt(i,m)});im.instanceMatrix.needsUpdate=true}
+        im.setMatrixAt(cnt++,m)});im.count=cnt;im.visible=cnt>0;im.instanceMatrix.needsUpdate=true}
     // 이름표: 화면에서 늘 같은 크기
     const H=this.h||600,px=(this.n<=12?20:this.n<=20?17:this.n<=30?15:14)*Math.max(.85,H/790),tan=Math.tan(this.cam.fov*Math.PI/360),f=this._f;
     const lab=[];const lead=order&&order.length?order[0]:-1;this.crown.visible=false;
@@ -255,6 +255,8 @@ class Stage{
     const c=this.cam;c.position.set(mid,0,0).addScaledVector(R,X).addScaledVector(U,Yc).addScaledVector(f,Z);
     c.up.copy(U);c.lookAt(v.copy(c.position).add(f));c.updateMatrixWorld();
   }
+  /* 카메라 네 모서리가 바닥에 닿는 x 범위 */
+  viewX(){const v=new V3(),p=this.cam.position;let a=1e9,b=-1e9;for(const x of[-1,1])for(const y of[-1,1])for(const h of[0,3]){v.set(x,y,.5).unproject(this.cam).sub(p);if(v.y>-1e-4)return[-1e9,1e9];const k=(h-p.y)/v.y,q=p.x+v.x*k;a=Math.min(a,q);b=Math.max(b,q)}return[a-3,b+3]}
   render(){if(this.fx.parent!==this.s)this.s.add(this.fx);this.post.render(this.s,this.cam,this.tagS)}
   /* 점검용: 화면 밖으로 나간 상위권 수 */
 outside(top=3){const v=new V3();let k=0;for(const r of this.runners.slice().sort((p,q)=>q.x-p.x).slice(0,top)){v.set(r.x,1.3,r.z).project(this.cam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)k++}return k}

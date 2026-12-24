@@ -7,7 +7,7 @@ class Fall{
   /* caps: [{ti:결과 번호, cap:정원}] 합계 = n */
   constructor(n,caps,opt={}){
     this.n=n;this.W=W;this.t=0;this.seed=opt.seed??DR.seed();const R=this.rnd=DR.rng(this.seed),m=this.m=FLOORS[opt.len]||3;this.H=BASE+SH*m+TOP;
-    this.r=n<=10?1.25:n<=20?1.02:n<=30?.92:.82;const r=this.r;
+    this.r=n<=10?1.25:n<=20?1.02:n<=30?.92:n<=42?.82:.74;const r=this.r;
     this.rows=n<=10?2:3;this.rowH=2*r+.5;this.binH=this.rows*this.rowH+.5;
     const c=caps.filter(b=>b.cap>0).map(b=>({...b}));for(let i=c.length-1;i>0;i--){const j=R()*(i+1)|0;[c[i],c[j]]=[c[j],c[i]]}
     const cols=c.map(b=>Math.max(1,Math.ceil(b.cap/this.rows))),min=Math.min(2*r+.5,W/c.length),tot=cols.reduce((a,b)=>a+b,0);
