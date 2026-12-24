@@ -118,3 +118,19 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(440px,92vw);margin:aut
 @media(max-width:860px){.line{flex-wrap:wrap;gap:6px}#talk{flex-basis:100%}#podium li{height:32px;font-size:14px;padding-right:9px}#podium .por{height:30px}}
 #podium.zones{gap:6px;max-width:66%;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}#podium.zones li{height:34px;font-size:15px;padding:0 10px;gap:6px;border-radius:10px;border-bottom:3px solid var(--t)}#podium.zones em{font-style:normal}#podium.zones b{font-family:inherit;font-weight:800;font-size:15px;width:auto;color:var(--t);font-variant-numeric:tabular-nums}#podium.zones .full{background:var(--t);color:#12173a}#podium.zones .full b{color:#12173a}
 #table .wide{grid-column:1/-1}
+
+/* 경기 중에는 화면 크기와 상관없이 경기장이 아래까지 꽉 참 */
+#host.live{grid-template:auto minmax(0,1fr)/minmax(0,1fr)!important}
+/* 폰 가로: 위쪽을 한 줄로, 대기실은 좌우 두 칸 */
+@media(max-height:520px) and (orientation:landscape){
+ #host{grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(46vw,360px)}
+ #top{padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));gap:10px}
+ #qr{width:74px;padding:4px}.codebox b{font-size:38px}.codebox span{font-size:12px}.lobby-msg h2{display:block;font-size:20px}.lobby-msg p{font-size:12px;margin-top:3px}.codebox small{display:none}
+ .live #top{padding-top:5px;padding-bottom:5px}.live .track{height:10px;margin-right:38px}.live .track em{top:-5px;right:-36px;font-size:13px}.live #dots b{width:9px;height:9px;margin:-4.5px;border-width:1.5px}.live #dots b.first{width:13px;height:13px;margin:-6.5px}
+ .line{flex-wrap:nowrap;gap:8px;margin-top:4px}#talk{flex:1 1 0;font-size:16px}
+ #podium li{height:26px;font-size:12.5px;padding:0 9px 0 3px;border-radius:13px}#podium b{font-size:15px;width:18px}#podium .por{height:25px;margin:0 2px 0 -1px}#podium{gap:5px}
+ #podium.zones{flex-wrap:nowrap;max-width:70%;gap:4px}#podium.zones li{height:24px;padding:0 6px;font-size:11.5px;gap:3px;border-radius:7px;border-bottom-width:2px}#podium.zones b{font-size:11.5px}#podium.zones span{display:none}
+ .tools{gap:4px}.tool{font-size:11px;padding:4px 7px}
+ #setup{padding:10px 12px;gap:8px}#btnStart{font-size:20px;padding:10px}#result{padding:8px 12px;gap:8px}#result h2{font-size:24px}.rbtn .btn{font-size:14px;padding:7px 11px}#cards{grid-auto-rows:minmax(52px,1fr)}
+}
+@media(max-width:860px) and (orientation:portrait){.line{gap:6px}#podium.zones{max-width:100%;justify-content:flex-start}#podium.zones li{height:28px;font-size:12.5px;padding:0 7px}#podium.zones b{font-size:12.5px}}

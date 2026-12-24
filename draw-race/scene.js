@@ -44,7 +44,7 @@ class Stage{
   constructor(canvas){
     this.cv=canvas;const r=this.r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
     r.outputEncoding=T.sRGBEncoding;r.setClearColor(col('#0b1130'));
-    this.pr=Math.min(devicePixelRatio||1,1.5);r.setPixelRatio(this.pr);
+    this.pr=Math.min(devicePixelRatio||1,Math.max(innerWidth,innerHeight)<1000?2:1.5);r.setPixelRatio(this.pr);
     const s=this.s=new T.Scene();this.cam=new T.PerspectiveCamera(26,16/9,1,400);
     s.add(new T.HemisphereLight(col('#a9c2ff'),col('#2a1d55'),.34));
     const sun=new T.DirectionalLight(col('#fff0d8'),1.12);sun.position.set(14,30,22);s.add(sun);
@@ -76,7 +76,7 @@ class Stage{
   }
   resize(){const w=this.cv.clientWidth,h=this.cv.clientHeight;if(!w||!h||(w===this.w&&h===this.h&&this._pr===this.pr))return;this.w=w;this.h=h;this._pr=this.pr;this.r.setPixelRatio(this.pr);this.r.setSize(w,h,false);this.cam.aspect=w/h;this.cam.updateProjectionMatrix()}
   clear(g){for(const c of g.children.slice()){g.remove(c);if(c.isInstancedMesh)c.dispose();if(c.userData.own){c.geometry.dispose();const m=c.material;if(m.map&&c.userData.map)m.map.dispose();if(c.userData.map)m.dispose()}}}
-  gap(n){return n<=6?2.15:n<=12?1.75:n<=20?1.4:n<=30?1.2:1.06}
+  gap(n){return n<=6?2.15:n<=12?1.75:n<=20?1.4:n<=30?1.2:n<=40?1.06:.84}
   /* players:[{id,name,a(동물번호),c(색)}], L, objs */
   setup(players,L,objs){
     const n=players.length,lanes=Math.max(n,5),gap=this.gap(lanes);this.n=n;this.xs=clamp(1+(lanes-10)*.024,1,1.5);this.L=(L||400)*this.xs;this.g=gap; // 인원이 많으면 앞뒤 간격도 넓혀 그림
@@ -214,7 +214,7 @@ class Stage{
         else m=mat(o.sx,.12+.12*Math.sin(t*3+i),o.pz,.95,.95,.95,0,k==='rocket'?0:.25*Math.sin(t*1.6+i),k==='rocket'?.35:0);
         im.setMatrixAt(cnt++,m)});im.count=cnt;im.visible=cnt>0;im.instanceMatrix.needsUpdate=true}
     // 이름표: 화면에서 늘 같은 크기
-    const H=this.h||600,px=(this.n<=12?20:this.n<=20?17:this.n<=30?15:14)*Math.max(.85,H/790),tan=Math.tan(this.cam.fov*Math.PI/360),f=this._f;
+    const H=this.h||600,px=(this.n<=12?20:this.n<=20?17:this.n<=30?15:this.n<=42?14:12.5)*Math.max(.62,Math.min(1.35,H/790)),tan=Math.tan(this.cam.fov*Math.PI/360),f=this._f;
     const lab=[];const lead=order&&order.length?order[0]:-1;this.crown.visible=false;
     for(const r of this.runners){const top=(r.y>0?r.y:r.y*.3)*sc+(r.p.a===2?3.35:2.75)*sc;A.v.set(r.x,top,r.z);const d=A.v.clone().sub(this.cam.position).dot(f),w=2*d*tan/H,hh=px*w;
       r.tag.scale.set(hh*r.tag.userData.ar,hh,1);
@@ -232,9 +232,9 @@ class Stage{
   }
   /* 중계 카메라: 모든 참가자(발끝~이름표)가 화면 안에 들어오는 가장 가까운 자리를 매 순간 계산 */
   camera(dt){
-    this.resize();const n=this.laneN,k=clamp((n-6)/30,0,1),pitch=mix(.44,.62,k),yaw=mix(.56,.34,k);
+    this.resize();const n=this.laneN,k=clamp((n-6)/30,0,1),pitch=mix(.44,.62,k),wide=clamp(((this.w||16)/(this.h||9)-1.95)/.9,0,1)*clamp((n-12)/28,0,1),yaw=mix(mix(.56,.34,k),.98,wide);
     const off=new V3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)),f=this._f=off.clone().negate(),R=new V3(Math.cos(yaw),0,-Math.sin(yaw)),U=new V3().crossVectors(R,f);
-    const W=this.w||1280,H=this.h||720,ty0=Math.tan(this.cam.fov*Math.PI/360),px=20,mx=Math.min(W*.08,56),mt=px*2.6+8,mb=14;
+    const W=this.w||1280,H=this.h||720,ty0=Math.tan(this.cam.fov*Math.PI/360),px=20*Math.max(.62,Math.min(1.2,H/790)),mx=Math.min(W*.05,56),mt=px*2.3+6,mb=H*.018+3;
     const tx=ty0*this.cam.aspect*(1-2*mx/W),cy=(mb-mt)/H,ty=ty0*(1-(mt+mb)/H); // 위쪽은 이름표 자리만큼 더 비움
     const run=this.racing,rs=this.runners;let lx=-1e9,lo0=1e9;for(const r of rs){lx=Math.max(lx,Math.min(r.x,this.L+4));lo0=Math.min(lo0,r.x)}if(!rs.length)lx=lo0=0;
     // 달리는 동안: 선두에서 뒤로 일정 거리 안의 무리(적어도 상위 3명)를 잡음. 출발 전·끝난 뒤: 전원
@@ -253,6 +253,7 @@ class Stage{
     // 달릴 때 남는 가로 공간은 뒤가 아니라 앞쪽에 둠
     const xl=F.l+tx*Z,xh=-F.r-tx*Z;this.lean=mix(this.lean??.5,run?.86:.5,1-Math.exp(-dt*2));const X=mix(xl,xh,this.lean),lo=F.t+(tyOff+ty)*Z,hi=-F.b+(tyOff-ty)*Z,Yc=(lo+hi)/2;
     const c=this.cam;c.position.set(mid,0,0).addScaledVector(R,X).addScaledVector(U,Yc).addScaledVector(f,Z);
+    {const g=this.s.fog,d=-Z;g.near=d+34;g.far=d+150} // 멀어져도 선수들이 어둠에 묻히지 않게
     c.up.copy(U);c.lookAt(v.copy(c.position).add(f));c.updateMatrixWorld();
   }
   /* 카메라 네 모서리가 바닥에 닿는 x 범위 */
