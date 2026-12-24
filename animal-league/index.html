@@ -2535,7 +2535,10 @@ function snowInput(p,d){
  const S=H.snow,g=p.g;if(!S||d.id!==S.id||!g||!Number.isFinite(g.x))return false;
  if(d.k==='snowMove'){
    if(!Number.isInteger(d.seq)||d.seq<=g.seq||d.seq>1e9||!Number.isFinite(d.turn)||!Number.isFinite(d.move))return false;
-   g.seq=d.seq;g.turn=clamp(d.turn,-1,1);g.move=clamp(d.move,-1,1);g.inputAt=S.time;return true;
+   g.seq=d.seq;g.turn=clamp(d.turn,-1,1);g.move=clamp(d.move,-1,1);g.inputAt=S.time;
+   // 리스폰 전에 보낸 방향은 버림
+   if(Number.isFinite(d.yaw)&&d.life===Math.floor(g.taken/SNOW_LIVES))g.yaw=snowAngle(d.yaw);
+   return true;
  }
  if(d.k==='snowThrow'){
    if(!Number.isInteger(d.n)||d.n<=g.lastThrow||d.n>1e9||!Number.isFinite(d.yaw))return false;
@@ -3243,7 +3246,7 @@ function sledStep(g,input,c){
  if(g.fin||g.tick>=SLED_MAX_TICKS)return 0;
  const dt=SLED_DT,x0=g.x,y0=g.y;g.tick++;g.tilt=clamp(input/100,-1,1);
  g.crash=Math.max(0,g.crash-dt);g.boost=Math.max(0,g.boost-dt);g.slow=Math.max(0,g.slow-dt);
- const cruise=24+4.5*g.y/c.L,target=g.crash>0?3:g.slow>0?SLED_SLOW_SPEED:g.boost>0?cruise+9:cruise;
+ const cruise=25+6*g.y/c.L,target=g.crash>0?3:g.slow>0?SLED_SLOW_SPEED:g.boost>0?cruise+9:cruise;
  g.v+=(target-g.v)*Math.min(1,dt*(g.crash>0?5:g.v<target?.9:2));
  g.x=clamp(g.x+g.tilt*.6*dt,.03,.97);g.y=Math.min(c.L,g.y+g.v*dt);
  let hit=0;const obs=c.obs;
@@ -3316,24 +3319,39 @@ function makeSledCourse(){
   // Three broad lane sections: the gate opening alternates left/right/center.
   // Rock spacing is smaller than twice the collision radius, so hugging any
   // fixed lateral line (including x=.03/.97) no longer bypasses the gates.
-  // The next opening always moves by .20-.52 of the track: never a straight run,
-  // always reachable at the steering rate (.6 of the track per second).
-  let center=Math.random()<.5?.30:.70;
-  for(let y=43;y<L-32;row++){
-    const k=y/L,opening=.142-.034*k,gap=rnd(63,69)-9*k;
-    for(let i=0;i<=13;i++){const x=.035+.93*i/13;
-      if(Math.abs(x-center)>=opening+.045)add('t',x,y)}
-    let next=center,tries=0;do{next=rnd(.17,.83)}while((Math.abs(next-center)<.20||Math.abs(next-center)>.52)&&++tries<40);
-    // Boulders between gates sit near the line a rider wants to take.
-    for(const f of [.28,.64]){
-      const line=center+(next-center)*f,x=clamp(line+rnd(-.09,.09),.08,.92);add('t',x,y+gap*f);
-      if(Math.random()<.35+.45*k)add('t',clamp(x+(x<.5?1:-1)*rnd(.30,.42),.06,.94),y+gap*f+1.5)
-    }
-    if(Math.random()<.55)add('f',center,y+9);
-    if(Math.random()<.35)add('f',rnd(.18,.82),y+gap*.80);
-    if(row%4!==1)add('s',clamp(center+(next-center)*.46+rnd(-.12,.12),.10,.90),y+gap*.46);
-    y+=gap;center=next;
+  // Six gate types come from a shuffled bag, so neither the order nor the
+  // openings repeat. Every type leaves a line reachable at .6 track/second.
+  const KINDS=['gate','edge','twin','zigzag','tunnel','edge'];
+  const wall=(y,test)=>{for(let i=0;i<=13;i++){const x=.035+.93*i/13;if(!test(x))add('t',x,y)}};
+  const gate=(y,open,...cs)=>wall(y,x=>cs.some(c=>Math.abs(x-c)<open+.045));
+  const move=(from,lo,hi,a,b)=>{let c=.5;for(let n=0;n<60;n++){c=rnd(lo,hi);const d=Math.abs(c-from);if(d>=a&&d<=b)return c}return clamp(from<.5?from+a:from-a,lo,hi)};
+  let bag=[],prev='',center=.5;const plates=[];
+  for(let y=43;y<L-34;){
+    if(!bag.length){bag=KINDS.slice();for(let i=bag.length-1;i>0;i--){const q=Math.floor(Math.random()*(i+1));[bag[i],bag[q]]=[bag[q],bag[i]]}if(bag[bag.length-1]===prev)bag.unshift(bag.pop())}
+    const kind=prev=bag.pop(),k=y/L,open=.132-.034*k,from=center;let gap=rnd(58,66)-8*k,end=y;
+    if(kind==='edge'){ // 맨 끝에 붙은 통로
+      const far=Math.random()<.5;center=(from<.5)===far?.945:.055;if(Math.abs(center-from)>.66)center=1-center;gate(y,open*.95,center)
+    }else if(kind==='twin'){ // 통로 두 개, 하나는 바로 뒤가 막힘
+      center=move(from,.12,.88,.18,.55);const fake=move(center,.10,.90,.36,.70);gate(y,open*.86,center,fake);
+      for(const d of[-.075,0,.075])add('t',clamp(fake+d,.035,.965),y+10);end=y+10
+    }else if(kind==='zigzag'){ // 반쪽 벽 두 개를 지그재그로
+      const s=from<.5?1:-1,a=.5+s*.13,b=.5-s*.13;wall(y,x=>s>0?x>a:x<a);wall(y+30,x=>s>0?x<b:x>b);center=.5-s*.30;end=y+30
+    }else if(kind==='tunnel'){ // 좁은 통로가 휘면서 이어짐
+      center=move(from,.16,.84,.22,.55);const bend=(center<.5?1:-1)*rnd(.030,.048);for(let i=0;i<3;i++)gate(y+i*7,open*.92,center+bend*i);center+=bend*2;end=y+14
+    }else{center=move(from,.15,.85,.25,.58);gate(y,open*.92,center)}
+    if(kind==='gate'||kind==='edge'){if(Math.random()<.5)add('f',center,y+9)}
+    // Boulders between gates: random spots and lines, never the same rhythm.
+    const free=gap-6,n=2+(Math.random()<.35+.4*k?1:0);
+    for(let i=0;i<n;i++){const at=end+free*(.24+.50*(i+rnd(.1,.7))/n),x=rnd(.05,.95);add('t',x,at);if(Math.random()<.45)add('t',clamp(x+(Math.random()<.5?-1:1)*rnd(.18,.46),.04,.96),at+1.5)}
+    if(Math.random()<.35)add('f',rnd(.10,.90),end+gap*.82);
+    plates.push([clamp(center+rnd(-.28,.28),.12,.88),end+gap*.17],[rnd(.12,.88),end+gap*.45],[rnd(.12,.88),end+gap*.88]);
+    y=end+gap;
   }
+  // Brake plates only where nothing else is within 6 units; 10-14 per course.
+  const okp=[];for(const p of plates)if(p[1]<L-24&&obs.every(o=>Math.abs(o.y-p[1])>=6.3)&&okp.every(q=>Math.abs(q[1]-p[1])>9))okp.push(p);
+  for(let q=52;q<L-24&&okp.length<13;q+=3)if(obs.every(o=>Math.abs(o.y-q)>=6.3)&&okp.every(p=>Math.abs(p[1]-q)>9))okp.push([rnd(.12,.88),q]);
+  okp.sort((a,b)=>a[1]-b[1]);
+  const need=clamp(okp.length,0,13);for(let i=0;i<need;i++){const p=okp[Math.floor(i*okp.length/need)];add('s',p[0],p[1])}
   obs.sort((a,b)=>a.y-b.y);return {L,obs};
 }
 function buildSled(){H.sled=makeSledCourse();H.sled.id=(H.sledSeq=(H.sledSeq||0)+1)}
@@ -3433,7 +3451,7 @@ function init3D(){
   const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
   r.setPixelRatio(Math.min(devicePixelRatio||1,1.75));r.outputEncoding=THREE.sRGBEncoding;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
   r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;
-  const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(46,1,.1,1600);
+  const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(46,1,.6,1600);
   const hemi=new THREE.HemisphereLight(0xdfe6ff,0x3a2a8a,1.05);sc.add(hemi);
   const sun=new THREE.DirectionalLight(0xffffff,1.25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:140});sun.shadow.bias=-.0006;sc.add(sun,sun.target);
@@ -3800,15 +3818,15 @@ function buildStadium(){
 
 /* ----- 눈썰매장 ----- */
 function sledTextures(){
- if(ART.sledTex)return ART.sledTex;const low=FRONT_LITE(),rep=(t,x,y)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);t.anisotropy=ART_ANISO();return t};
+ if(ART.sledTex)return ART.sledTex;const low=FRONT_LITE(),rep=(t,x,y)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);t.anisotropy=low?2:4;return t};
  const snow=canvasTex(512,512,(c,w,h)=>{c.fillStyle='#eaf3fc';c.fillRect(0,0,w,h);const r=artRand(3);
    for(let i=0;i<90;i++){const x=r()*w,y=r()*h,R=30+r()*80,a=.05+r()*.09,blue=i%2;for(const ox of[-w,0,w])for(const oy of[-h,0,h]){if(x+ox+R<0||x+ox-R>w||y+oy+R<0||y+oy-R>h)continue;const q=c.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,R);q.addColorStop(0,(blue?'rgba(150,188,228,':'rgba(255,255,255,')+a*(blue?1:3)+')');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(x+ox-R,y+oy-R,R*2,R*2)}}
-   for(let i=0;i<2600;i++){c.fillStyle=i%3?'rgba(130,170,212,.16)':'rgba(255,255,255,.75)';c.fillRect(r()*w,r()*h,1.6,1.6)}});
+   });
  // 정설차가 다듬은 골
  const track=canvasTex(512,512,(c,w,h)=>{c.fillStyle='#d6e8f8';c.fillRect(0,0,w,h);const r=artRand(8);
-   for(let i=0;i<48;i++){const x=i/48*w,g=c.createLinearGradient(x,0,x+w/48,0);g.addColorStop(0,'rgba(120,165,212,.34)');g.addColorStop(.4,'rgba(255,255,255,.62)');g.addColorStop(1,'rgba(150,190,230,.10)');c.fillStyle=g;c.fillRect(x,0,w/48,h)}
+   for(let i=0;i<20;i++){const x=i/20*w,g=c.createLinearGradient(x,0,x+w/20,0);g.addColorStop(0,'rgba(140,180,220,.20)');g.addColorStop(.5,'rgba(255,255,255,.34)');g.addColorStop(1,'rgba(140,180,220,.20)');c.fillStyle=g;c.fillRect(x,0,w/20,h)}
    for(let i=0;i<7;i++){const x=r()*w;c.strokeStyle='rgba(106,155,208,.26)';c.lineWidth=5+r()*5;for(const o of[-w,0,w]){c.beginPath();c.moveTo(x+o,0);c.bezierCurveTo(x+o+40*(r()-.5),h*.33,x+o+40*(r()-.5),h*.66,x+o,h);c.stroke()}}
-   for(let i=0;i<1700;i++){c.fillStyle=i%2?'rgba(255,255,255,.6)':'rgba(110,155,205,.2)';c.fillRect(r()*w,r()*h,1.5,2+r()*4)}});
+   });
  return ART.sledTex={snow,track,rep}
 }
 function buildSnow(phone=false,course=H.sled){
@@ -3823,7 +3841,7 @@ function buildSnow(phone=false,course=H.sled){
     if(i<N)for(let k=0;k<5;k++){const a=base+k,b=a+1,c=a+6,d=b+6;s>0?idx.push(a,b,c,b,d,c):idx.push(a,c,b,b,c,d)}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:THREE.DoubleSide})))}
  const lite=phone&&FRONT_LITE(),sides=[];
- for(let z=14;z>-L-100;z-=(lite?17:12)){for(const s of [-1,1]){sides.push([s*(19.5+Math.abs(Math.sin(z*.31))*6),z,1.0+Math.abs(Math.sin(z*.17))*.75,z]);sides.push([s*(29+Math.abs(Math.cos(z*.21))*13),z+6,1.25+Math.abs(Math.cos(z*.16))*.9,z*1.7]);if(!lite)sides.push([s*(46+Math.abs(Math.sin(z*.4))*20),z+3,1.5+Math.abs(Math.cos(z*.3)),z*.7])}}
+ for(let z=14;z>-L-100;z-=(lite?20:19)){for(const s of [-1,1]){sides.push([s*(19.5+Math.abs(Math.sin(z*.31))*6),z,1.0+Math.abs(Math.sin(z*.17))*.75,z]);sides.push([s*(29+Math.abs(Math.cos(z*.21))*13),z+6,1.25+Math.abs(Math.cos(z*.16))*.9,z*1.7]);if(!lite&&(z/19|0)%2)sides.push([s*(46+Math.abs(Math.sin(z*.4))*20),z+3,1.5+Math.abs(Math.cos(z*.3)),z*.7])}}
  const obstacles=course.obs.filter(o=>o.k==='t'),boosts=course.obs.filter(o=>o.k==='f'),slows=course.obs.filter(o=>o.k==='s');
  const o3=new THREE.Object3D(),put=(m,n,[x,y,z,sx,sy,sz,ry=0])=>{o3.position.set(x,y,z);o3.scale.set(sx,sy,sz);o3.rotation.set(0,ry,0);o3.updateMatrix();m.setMatrixAt(n,o3.matrix)};
  // 보이는 구간만 그림 (중계 화면도 같은 방식)
@@ -3841,7 +3859,7 @@ function buildSnow(phone=false,course=H.sled){
  inst(pads.boost,glow,boosts.map(o=>[X(o.x),0,-o.y,1,1,1]));inst(pads.slow,glow,slows.map(o=>[X(o.x),0,-o.y,1,1,1]));
  // 코스 옆 안내 기둥
  const post=ART.sledPost||(ART.sledPost=artMerge([{geo:new THREE.CylinderGeometry(.075,.075,1.7,6),m:artM(0,.85,0),c:'#ff7a2f'},{geo:new THREE.CylinderGeometry(.085,.085,.28,6),m:artM(0,1.35,0),c:'#ffffff'},{geo:new THREE.SphereGeometry(.13,8,6),m:artM(0,1.74,0),c:'#ffffff'}])),posts=[];
- for(let z=20;z>-L-20;z-=9)for(const s of[-1,1])posts.push([s*12.35,.12,z,1,1,1]);inst(post,artLambert(),posts,0,.7);
+ for(let z=20;z>-L-20;z-=48)for(const s of[-1,1])posts.push([s*14.1,.6,z,1,1,1]);inst(post,artLambert(),posts,0,.7);
  // 먼 산
  const peaks=[];for(let z=70;z>-L-420;z-=62)for(const s of [-1,1]){const h=34+Math.abs(Math.sin(z*.25))*36;peaks.push([s*(118+Math.abs(Math.sin(z))*52),-3,z,h*1.05,h,h*.95,z])}
  for(const x of[-150,-78,-20,45,110,170])peaks.push([x,-3,-L-225-Math.abs(x)*.3,62,64+Math.abs(Math.sin(x))*30,55,x]);
@@ -3853,7 +3871,7 @@ function buildSnow(phone=false,course=H.sled){
  const tx=canvasTex(1024,128,(cc,w,h)=>{const q=cc.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3b82ff');q.addColorStop(1,'#1c4fd6');cc.fillStyle=q;cc.fillRect(0,0,w,h);for(let i=0;i<32;i++){cc.fillStyle=i%2?'#fff':'#14224d';cc.fillRect(i*32,0,32,12);cc.fillStyle=i%2?'#14224d':'#fff';cc.fillRect(i*32,h-12,32,12)}cc.font='900 84px Pretendard,sans-serif';cc.textAlign='center';cc.textBaseline='middle';cc.fillStyle='#fff';cc.fillText('FINISH',w/2,h/2+5)});
  const bn=new THREE.Mesh(new THREE.PlaneGeometry(26,2.5),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide,toneMapped:false}));bn.position.set(0,7,-L);g.add(bn);
  const chk=canvasTex(256,32,(c)=>{for(let i=0;i<16;i++)for(let j=0;j<2;j++){c.fillStyle=(i+j)%2?'#101b33':'#fff';c.fillRect(i*16,j*16,16,16)}});const fl=new THREE.Mesh(new THREE.PlaneGeometry(24,3),new THREE.MeshBasicMaterial({map:chk,toneMapped:false}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.055,-L);g.add(fl);
- g.add(artSky('frost'),artSnowfall(lite?320:650,phone?28:42));g.userData.stream(0);return g;
+ g.add(artSky('frost'),artSnowfall(lite?110:170,phone?28:42));g.userData.stream(0);return g;
 }
 
 function makeTrail(color){const N=36,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*2*3),3));
@@ -4123,7 +4141,7 @@ function setScene(kind){
   const snowy=kind==='sled';
   if(T3.snowWorld){T3.sc.remove(T3.snowWorld);T3.snowWorld=null}
   T3.stadium.visible=!snowy&&kind!=='final';
-  if(snowy){T3.snowWorld=buildSnow();T3.sc.add(T3.snowWorld);T3.sc.background=null;T3.sc.fog=artFog('#dcebf8',70,330);artWinterLight()}
+  if(snowy){T3.snowWorld=buildSnow();T3.sc.add(T3.snowWorld);T3.sc.background=null;T3.sc.fog=artFog('#dcebf8',38,265);artWinterLight()}
   else{T3.sc.background=meetMap(kind==='rhythm'?'night':'day');T3.sc.fog=new THREE.Fog(kind==='rhythm'?'#322658':'#b5e1f7',90,390);T3.hemi.color.set('#fff7dc');T3.hemi.groundColor.set('#b4d5ba');T3.hemi.intensity=1.30}
   T3.snap=2;T3.vo=kind==='lobby'?[.17,.2]:null;resize3D();
   const ev=T3.ev,ps=kind==='lobby'?[...H.players.values()].filter(p=>p.on||p.bot):kind==='final'?totals():act(),n=Math.max(1,ps.length);
@@ -5079,7 +5097,7 @@ function snowBindControls(root,p,thrower){
    const x=rotated?dy:dx,y=rotated?-dx:dy,limit=rect.width*.275;
    const scale=1/Math.max(limit,Math.hypot(x,y),1),u=x*scale,v=y*scale;
    const axis=a=>Math.sign(a)*Math.max(0,(Math.abs(a)-.12)/.88);
-   const turn=axis(u),wasMoving=!!j.move,wasTurning=!!j.turn;
+   const dead=.12+.12*Math.min(1,Math.abs(v)),turn=Math.sign(u)*Math.max(0,(Math.abs(u)-dead)/(1-dead)),wasMoving=!!j.move,wasTurning=!!j.turn;
    j.turn=turn*(.6+.4*Math.abs(turn));j.move=axis(-v);
    knob.style.transform='translate3d('+(u*limit)+'px,'+(v*limit)+'px,0)';
    if(phone&&(wasMoving!==!!j.move||wasTurning!==!!j.turn))snowSendMove()
@@ -5141,10 +5159,10 @@ function snowPhoneThrow(){
 function snowSendMove(){
  if(!P.conn?.open||P.st.ev!=='snow'||P.st.phase!=='play'||!P.st.active||!SP.state)return;
  const [turn,move]=snowPhoneInput(),now=performance.now(),t=+turn.toFixed(2),m=+move.toFixed(2);
- if(t===SP.sentTurn&&m===SP.sentMove&&now-(SP.ownAt||0)<240)return;
+ if(t===SP.sentTurn&&m===SP.sentMove&&now-(SP.ownAt||0)<(t?90:240))return;
  if(!t&&SP.sentTurn){SP.corYaw=0;SP.stopSeq=SP.seq+1}
  if(Math.sign(m)!==Math.sign(SP.sentMove||0)){SP.corX=SP.corZ=0;SP.moveSeq=SP.seq+1}
- SP.sentTurn=t;SP.sentMove=m;SP.ownAt=now;try{P.conn.send({t:'in',k:'snowMove',id:SP.id,seq:++SP.seq,turn:t,move:m})}catch(e){}
+ SP.sentTurn=t;SP.sentMove=m;SP.ownAt=now;try{P.conn.send({t:'in',k:'snowMove',id:SP.id,seq:++SP.seq,turn:t,move:m,yaw:+SP.state.yaw.toFixed(3),life:Math.floor(SP.state.taken/SNOW_LIVES)})}catch(e){}
 }
 setInterval(snowSendMove,65);
 function snowPhoneApplyRespawn(incoming,now){
@@ -5169,8 +5187,8 @@ function snowPhoneReceive(m){
  while(remaining>0){const d=Math.min(SNOW_DT,remaining);snowMove(incoming,incoming.turn, incoming.move,d);remaining-=d}
  const dx=incoming.x-st.x,dz=incoming.z-st.z;
  const oldMove=!respawned&&incoming.seq<(SP.moveSeq||0);
- SP.corX=oldMove?0:dx;SP.corZ=oldMove?0:dz;SP.corYaw=oldTurn?0:snowAngle(incoming.yaw-st.yaw);
- if(respawned||(!oldMove&&Math.hypot(dx,dz)>4.2)||snowBlocked(st.x,st.z)){st.x=incoming.x;st.z=incoming.z;if(!oldTurn)st.yaw=incoming.yaw;SP.corX=SP.corZ=SP.corYaw=0}
+ SP.corX=oldMove?0:dx;SP.corZ=oldMove?0:dz;SP.corYaw=0;
+ if(respawned||(!oldMove&&Math.hypot(dx,dz)>4.2)||snowBlocked(st.x,st.z)){st.x=incoming.x;st.z=incoming.z;if(respawned)st.yaw=incoming.yaw;SP.corX=SP.corZ=SP.corYaw=0}
  st.slow=incoming.slow;st.hits=incoming.hits;st.taken=incoming.taken;st.immune=incoming.immune;if(respawned)SP.cdUntil=Math.max(SP.cdUntil,now+incoming.cd*1000);
  const seen=new Set();
  for(const r of m.near){const [bib,x,z,yaw,spd,slow,hits,respawns=0,immune=0]=r;if(!SP.meta.has(bib))continue;seen.add(bib);let o=SP.others.get(bib);if(!o){o={bib,x,z,yaw,respawns};SP.others.set(bib,o)}
@@ -6511,7 +6529,7 @@ function pvBuild(me){
    PV.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();PV.ready=false;P.renderKey='';renderPlayer()});
    PV.cv.addEventListener('webglcontextrestored',()=>{if(PV.course){const q=PV.roster.get(getKey());try{pvRelease();pvBuild(q||[getKey(),P.st.color,P.st.team,P.name,PV.state.x,P.animal]);P.renderKey='';renderPlayer()}catch(e){PV.ready=false}}});
    PV.r.outputEncoding=THREE.sRGBEncoding;PV.r.toneMapping=THREE.NoToneMapping;
-   PV.cam=new THREE.PerspectiveCamera(62,1,.1,420);}
+   PV.cam=new THREE.PerspectiveCamera(62,1,.6,420);}
  PV.r.setPixelRatio(artRatio(PERF_P.lvl));PV.sz='';
  makeGeo();
  const sc=new THREE.Scene();sc.fog=artFog('#dcebf8',45,FRONT_LITE()?150:215);
