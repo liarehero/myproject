@@ -4,7 +4,7 @@
 'use strict';
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function seed(){try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return Math.random()*4294967296>>>0}}
-const BASE=8.6, LENGTHS={short:235,normal:400,long:610};
+const BASE=8.6, LENGTHS={short:340,normal:570,long:860};
 // 갈래: 허들은 전 레인에 한 줄로, 나머지는 레인마다 무작위
 const MIX=[['pad',.25],['bike',.19],['rocket',.10],['banana',.20],['mud',.16],['pillow',.10]];
 function pick(r){let v=r();for(const[k,w]of MIX){if((v-=w)<0)return k}return'pad'}
@@ -49,7 +49,7 @@ class Race{
       if(p.tm>0){p.tm-=dt;if(p.tm<=0){p.tm=0;if(p.st!=='run')p.st='run'}}
       if(p.st==='run'&&this.t>p.sprintAt){this.set(p,'sprint');p.sprintAt=this.t+7+r()*12}
       const d=mean-p.x;let band=1+Math.max(-.2,Math.min(.24,d*.022));
-      if(d>7)band+=Math.min(.9,(d-7)*.1);else if(d<-7)band-=Math.min(.45,(-d-7)*.06); // 너무 벌어지지 않게
+      if(d>4)band+=Math.min(1.1,(d-4)*.13);else if(d<-4.5)band-=Math.min(.55,(-d-4.5)*.085); // 너무 벌어지지 않게
       const go=BASE*(1+p.form)*band*MUL[p.st]*Math.min(1,this.t/.9);
       p.v+=(go-p.v)*Math.min(1,dt*7);
       const x0=p.x;p.x+=p.v*dt;
