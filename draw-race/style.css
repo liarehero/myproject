@@ -59,6 +59,8 @@ fieldset{border:0;padding:0;min-width:0}legend{font-weight:700;font-size:15px;ma
 #rows li{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;transition:transform .32s;background:#fff;border-left:6px solid var(--c);padding-left:8px;font-weight:600;font-size:var(--fs);overflow:hidden}
 #rows li .k{width:1.7em;text-align:right;font-variant-numeric:tabular-nums;font-weight:800}#rows .por{height:112%;flex:none}#rows .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rows .d{font-size:.8em;color:#4a5967;font-variant-numeric:tabular-nums;padding-right:4px}
 #rows li.top{background:#fff6d4}#rows li.fin .d{color:#0f6a4b;font-weight:800}
+#zones{flex:1;min-height:0;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:7px}#zones section{border-left:8px solid var(--t);padding:5px 8px 6px 11px;background:#f4f7f9;border-radius:0 8px 8px 0}#zones .full{background:color-mix(in srgb,var(--t) 30%,#fff)}
+#zones h4{display:flex;justify-content:space-between;gap:8px;font-size:18px}#zones h4 span{font-variant-numeric:tabular-nums;white-space:nowrap}#zones .full h4 span{background:var(--ink);color:var(--sun);border-radius:6px;padding:0 7px}#zones p{font-size:16px;font-weight:600;line-height:1.4;margin-top:2px}
 /* 결과 */
 #result{position:absolute;inset:0;background:var(--ink);color:#fff;padding:18px 22px;display:flex;flex-direction:column;gap:14px;z-index:5}
 #result header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}#result h2{font-size:clamp(30px,4vw,54px)}.rbtn{display:flex;gap:8px;flex-wrap:wrap}.rbtn .dark{background:#2c435c}
@@ -83,3 +85,4 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(440px,92vw);margin:aut
 @media(max-width:860px){#host{grid-template:auto minmax(220px,46vh) 1fr/1fr}#lobbyBar{gap:12px}#qr{width:92px}.codebox b{font-size:44px}.codebox small,.lobby-msg h2{display:none}.tools{position:static}.tool{font-size:12px;padding:5px 8px}#board{min-height:0}#cards{--cols:2!important;grid-auto-rows:84px}}
 @media(prefers-reduced-motion:reduce){.rc.open,#pres.open,#count.word{font-size:min(24vh,15vw)}
 #count.go{animation:none}#rows li{transition:none}}
+#phone.fall #prace .track,#phone.fall #prank{display:none}#phone.fall .prank{font-size:26px}
