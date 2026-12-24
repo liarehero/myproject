@@ -3223,7 +3223,7 @@ function sledStep(g,input,c){
  if(g.fin||g.tick>=SLED_MAX_TICKS)return 0;
  const dt=SLED_DT,x0=g.x,y0=g.y;g.tick++;g.tilt=clamp(input/100,-1,1);
  g.crash=Math.max(0,g.crash-dt);g.boost=Math.max(0,g.boost-dt);g.slow=Math.max(0,g.slow-dt);
- const target=g.crash>0?3:g.slow>0?SLED_SLOW_SPEED:g.boost>0?31:22;
+ const cruise=24+4.5*g.y/c.L,target=g.crash>0?3:g.slow>0?SLED_SLOW_SPEED:g.boost>0?cruise+9:cruise;
  g.v+=(target-g.v)*Math.min(1,dt*(g.crash>0?5:g.v<target?.9:2));
  g.x=clamp(g.x+g.tilt*.6*dt,.03,.97);g.y=Math.min(c.L,g.y+g.v*dt);
  let hit=0;const obs=c.obs;
@@ -3296,22 +3296,23 @@ function makeSledCourse(){
   // Three broad lane sections: the gate opening alternates left/right/center.
   // Rock spacing is smaller than twice the collision radius, so hugging any
   // fixed lateral line (including x=.03/.97) no longer bypasses the gates.
-  const sequence=Math.random()<.5?[.28,.70,.50]:[.72,.30,.50];
-  for(let y=43;y<L-32;y+=rnd(62,70),row++){
-    const center=sequence[row%sequence.length]+rnd(-.018,.018);
-    const opening=.145+(.025*(1-y/L));
+  // The next opening always moves by .20-.52 of the track: never a straight run,
+  // always reachable at the steering rate (.6 of the track per second).
+  let center=Math.random()<.5?.30:.70;
+  for(let y=43;y<L-32;row++){
+    const k=y/L,opening=.142-.034*k,gap=rnd(63,69)-9*k;
     for(let i=0;i<=13;i++){const x=.035+.93*i/13;
       if(Math.abs(x-center)>=opening+.045)add('t',x,y)}
-    // A few standalone boulders between gates; leave room to change lanes.
-    for(const dz of [19,39]){
-      const x=rnd(.10,.90);add('t',x,y+dz);
-      if(Math.random()<.24)add('t',x<.5?rnd(.66,.90):rnd(.10,.34),y+dz+3)
+    let next=center,tries=0;do{next=rnd(.17,.83)}while((Math.abs(next-center)<.20||Math.abs(next-center)>.52)&&++tries<40);
+    // Boulders between gates sit near the line a rider wants to take.
+    for(const f of [.28,.64]){
+      const line=center+(next-center)*f,x=clamp(line+rnd(-.09,.09),.08,.92);add('t',x,y+gap*f);
+      if(Math.random()<.35+.45*k)add('t',clamp(x+(x<.5?1:-1)*rnd(.30,.42),.06,.94),y+gap*f+1.5)
     }
-    if(Math.random()<.65)add('f',center,y+10);
-    if(Math.random()<.38)add('f',rnd(.18,.82),y+50);
-    // A single avoidable brake plate between rock rows, separated from both
-    // boosts and boulders. Vary its position around the previous safe opening.
-    if(row%3!==1)add('s',clamp(center+rnd(-.15,.15),.12,.88),y+29);
+    if(Math.random()<.55)add('f',center,y+9);
+    if(Math.random()<.35)add('f',rnd(.18,.82),y+gap*.80);
+    if(row%4!==1)add('s',clamp(center+(next-center)*.46+rnd(-.12,.12),.10,.90),y+gap*.46);
+    y+=gap;center=next;
   }
   obs.sort((a,b)=>a.y-b.y);return {L,obs};
 }
@@ -3906,7 +3907,7 @@ function snowGroundMap(teamMode){
  t.anisotropy=ART_ANISO();return ART.snowGround[key]=t
 }
 function snowWorld(teamMode,viewClip=null){
- const world=new THREE.Group(),bake=snowBake(),tex=snowTextures(),clip=m=>{if(viewClip)m.clippingPlanes=[viewClip];return m};
+ const world=new THREE.Group(),bake=snowBake(),tex=snowTextures(),clip=m=>m;
  // 바닥: 큰 그림 + 가까이서 보이는 눈 결
  const gg=new THREE.PlaneGeometry(84,84).rotateX(-Math.PI/2);gg.setAttribute('uv2',gg.attributes.uv.clone());
  const fine=sledTextures().snow.clone();fine.needsUpdate=true;tex.rep(fine,14);
@@ -3918,7 +3919,7 @@ function snowWorld(teamMode,viewClip=null){
  const r=artRand(13),trees=[],o=new THREE.Object3D();const TN=viewClip&&FRONT_LITE()?80:100;for(let i=0;i<TN;i++){const a=i*2.39996,d=44+Math.sqrt(i/TN)*46,x=Math.cos(a)*d*1.05,z=Math.sin(a)*d;if(Math.abs(x)<39.5&&Math.abs(z)<39.5||z<-38&&Math.abs(x)<25&&z>-54)continue;trees.push([x,z,1.1+r()*.95,r()*6])}
  for(let i=0;i<36;i++){const s=i%4,u=-37+Math.floor(i/4)*9.2+r()*2,q=39+r()*2.4,x=s<2?(s?q:-q):u,z=s<2?u:(s===2?-q:q);if(z<-38&&Math.abs(x)<24)continue;if(teamMode&&s<2&&Math.abs(u)<6)continue;trees.push([x,z,.95+r()*.6,r()*6])}
  const inst=(geo,mat,rows)=>{const m=new THREE.InstancedMesh(geo,mat,rows.length);rows.forEach((v,i)=>{o.position.set(v[0],v[1],v[2]);o.scale.set(v[3],v[4],v[5]);o.rotation.set(0,v[6]||0,0);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;world.add(m);return m};
- const lam=artLambert('winter',viewClip);
+ const lam=artLambert('winter');
  inst(artFir('snow'),lam,trees.map(([x,z,s,a])=>[x,-.1,z,s,s,s,a]));
  inst(ART.geo.flat||(artShadowMat(),ART.geo.flat),artShadowMat(),trees.filter(v=>Math.hypot(v[0],v[1])<62).map(([x,z,s])=>[x-1.2*s,-.08,z-1.0*s,4.2*s,1,3*s,-.72]));
  const pk=[];for(let i=0;i<15;i++){const a=i/15*6.283+.2,h=26+r()*26;pk.push([Math.cos(a)*(135+r()*25),-4,Math.sin(a)*(135+r()*25),h*1.35,h,h*1.25,i])}inst(artPeak(),artLambert(),pk);
@@ -4282,9 +4283,9 @@ const PERF_H={ema:16.7,t:0,lvl:2,max:2,good:0,upAt:0},PERF_P={ema:16.7,t:0,lvl:2
 function perfStep(S,ms,apply){if(!(ms>0)||ms>250||document.hidden)return;S.ema+=(ms-S.ema)*.05;S.t+=ms;if(S.t<2000)return;S.t=0;const fps=1000/S.ema,now=performance.now();
   if(fps<48&&S.lvl>0){if(now-S.upAt<12000)S.max=S.lvl-1;S.lvl--;S.good=0;apply(S.lvl)}
   else if(fps>58){if(++S.good>=4&&S.lvl<S.max){S.lvl++;S.good=0;S.upAt=now;apply(S.lvl)}}else S.good=0}
-function perfApplyHost(l){if(!T3.ok)return;const dpr=devicePixelRatio||1;T3.r.setPixelRatio([.7,1,Math.min(dpr,1.75)][l]);
+function perfApplyHost(l){if(!T3.ok)return;const dpr=devicePixelRatio||1;T3.r.setPixelRatio([.85,1,Math.min(dpr,1.75)][l]);
   const sh=l>=1&&!['kart','sled','snow'].includes(T3.kind);if(T3.r.shadowMap.enabled!==sh){T3.r.shadowMap.enabled=sh;T3.sun.castShadow=sh;T3.sc.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)})}resize3D()}
-const artRatio=l=>[.65,.95,Math.min(devicePixelRatio||1,ART_AA?1.5:1.3)][l];
+const artRatio=l=>[.85,1.15,Math.min(devicePixelRatio||1,1.6)][l];
 function perfApplyPhone(l){const dpr=devicePixelRatio||1,r=[.6,.85,Math.min(dpr,1.5)][l];if(PV.r)PV.r.setPixelRatio(artRatio(l));if(RV.r)RV.r.setPixelRatio(r);if(PV.cv&&PV.cv.parentNode)pvResize();if(RV.cv&&RV.cv.parentNode)rvResize()}
 function makeFlag(c,side){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.6,8),matFor('#d9c39a'));pole.position.y=.8;g.add(pole);
   const cl=new THREE.Mesh(new THREE.PlaneGeometry(.95,.68,6,1),new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:.6,emissive:c,emissiveIntensity:.12}));const attr=cl.geometry.attributes.position;
@@ -5181,7 +5182,7 @@ function snowPhoneBuild(){
    c.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!c.isConnected)return;SP.ready=false;SP.flat=true;const flat=document.createElement('canvas');flat.className='snowCanvas';c.replaceWith(flat);SP.cv=flat;SP.sz=''});
    const sc=new THREE.Scene();SP.sc=sc;sc.fog=artFog('#dcebf8',48,230);sc.add(new THREE.HemisphereLight('#e3efff','#a9c4e4',.78));const light=new THREE.DirectionalLight('#fff2dc',.62);light.position.set(SNOW_SUN[0]*30,SNOW_SUN[1]*30,SNOW_SUN[2]*30);sc.add(light);loadLite();SP.seen=new Map();SP.puffs=snowPuffs(sc);
    SP.cam=new THREE.PerspectiveCamera(64,1,.15,320);
-   r.localClippingEnabled=true;SP.viewClip=new THREE.Plane();
+   SP.viewClip=true;
    sc.add(snowWorld(SP.teamMode,SP.viewClip));
    const own=SP.meta.get(SP.mine),p={name:own?.[1]||P.st.name||'나',animal:own?.[2]||P.animal,team:own?.[3]??P.st.team,bib:SP.mine,color:own?.[4],teamMode:SP.teamMode};
    SP.me=makeBuddy(p);SP.me.scale.setScalar(.72);SP.me.userData.tag.visible=false;sc.add(SP.me);
@@ -5244,14 +5245,23 @@ function snowPhoneFrame(now){
    g.position.set(o.x,0,o.z);g.rotation.y=o.yaw;const dist=Math.hypot(o.x-st.x,o.z-st.z);g.visible=dist<31;g.userData.tag.visible=dist<19;if(g.visible)snowFigurePose(g,o.spd,now/1000+o.bib,o.slow)}
  for(const [id,g] of SP.rigs)if(!keep.has(id))g.visible=false;
  snowDrawBalls(SP.ballMesh,rows);snowPuffTrack(SP.seen,rows.map((v,i)=>[v.key??i,v]),SP.puffs);SP.puffs.step(dt,SP.r.domElement.height);
- snowFollowCamera(st,SP.cam,SP.viewClip);SP.r.render(sc,SP.cam)
+ snowFollowCamera(st,SP.cam,dt);SP.r.render(sc,SP.cam)
 }
-function snowFollowCamera(st,cam,clip){
- // Preserve the same framing at a wall, at the arena edge and on respawn.
- const dx=Math.sin(st.yaw),dz=Math.cos(st.yaw),back=5.5;
- clip.setComponents(dx,0,dz,.36-st.x*dx-st.z*dz);
- cam.position.set(st.x-dx*back,3.55,st.z-dz*back);
- cam.lookAt(st.x+dx*8,1.5,st.z+dz*8)
+/* 뒤에 벽이 있으면 벽 위로 선수가 보이는 곳까지 카메라를 당김. 벽은 항상 온전하게 그림 */
+function snowCameraRoom(st,dx,dz,back){
+ let b=back;
+ const near=(x0,x1,z0,z1,h)=>{for(const o of[-.45,0,.45]){const px=st.x+dz*o,pz=st.z-dx*o;let a=0,e=back;
+   for(const[p,d,lo,hi]of[[px,-dx,x0,x1],[pz,-dz,z0,z1]]){if(Math.abs(d)<1e-6){if(p<lo||p>hi){a=9e9;break}continue}const m=(lo-p)/d,n=(hi-p)/d;a=Math.max(a,Math.min(m,n));e=Math.min(e,Math.max(m,n))}
+   if(a<=e)b=Math.min(b,Math.max(.9,2.55*a/(h-.9)))}};
+ for(const[x,z,w,d,h]of SNOW_WALLS)near(x-w/2-.08,x+w/2+.08,z-d/2-.08,z+d/2+.08,h+.1);
+ const F=SNOW_HALF-.24,W=SNOW_HALF+.24;for(const q of[1,-1]){near(q>0?F:-W,q>0?W:-F,-W,W,1.12);near(-W,W,q>0?F:-W,q>0?W:-F,1.12)}
+ return b
+}
+function snowFollowCamera(st,cam,dt=9){
+ const dx=Math.sin(st.yaw),dz=Math.cos(st.yaw),want=snowCameraRoom(st,dx,dz,5.5),old=cam.userData.back??want;
+ const b=cam.userData.back=old+(want-old)*Math.min(1,1-Math.exp(-dt*(want<old?14:3.5))),t=(5.5-b)/4.6;
+ cam.position.set(st.x-dx*b,3.55,st.z-dz*b);
+ const f=8-3.6*t;cam.lookAt(st.x+dx*f,1.5-.6*t,st.z+dz*f)
 }
 const SNOW_KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'forward',ArrowDown:'back',a:'left',d:'right',w:'forward',s:'back'};
 addEventListener('keydown',e=>{if(participantView()&&P.st.ev==='snow'&&P.st.phase==='play'){const k=SNOW_KEYS[e.key];if(k){e.preventDefault();SP.keys.add(k)}else if(e.code==='Space'){e.preventDefault();if(!e.repeat)snowPhoneThrow()}}});
@@ -5324,7 +5334,7 @@ function kartSurfaceMap(kind){
    else if(kind==='desert'){blob(50,40,130,['255,244,214','170,120,80'],.22);for(let i=0;i<34;i++){const y=i/34*h;c.strokeStyle='rgba(150,98,58,.13)';c.lineWidth=4;c.beginPath();for(let x=-10;x<=w+10;x+=16)c.lineTo(x,y+Math.sin(x/w*6.2832*2+i*.35)*7);c.stroke()}for(let i=0;i<2200;i++){c.fillStyle=i%2?'rgba(120,75,40,.2)':'rgba(255,250,230,.4)';c.fillRect(r()*w,r()*h,1.8,1.8)}}
    else{blob(60,30,120,['255,255,190','70,120,60'],.26);for(let i=0;i<4200;i++){const x=r()*w,y=r()*h,l=5+r()*8,v=r();c.strokeStyle=v<.5?'rgba(255,255,200,.38)':'rgba(50,100,50,.28)';c.lineWidth=1.3;c.beginPath();c.moveTo(x,y);c.lineTo(x+(r()-.5)*5,y-l);c.stroke()}}
  });
- map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=ART_ANISO();maps.set(kind,map);return map
+ map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;maps.set(kind,map);return map
 }
 function kartWorldUV(geo,repeat=6){
  const pos=geo.attributes.position,uv=new Float32Array(pos.count*2);
@@ -5908,9 +5918,9 @@ function kartPhoneBuild(){
  if(KP.mode==='lite'){KP.ready=false;KP.sz='';return}
  kartLoadDrivers();
  try{
-   if(!window.THREE)throw Error('WebGL unavailable');kartEnableColor();makeGeo();const r=new THREE.WebGLRenderer({canvas:cv,antialias:ART_AA,powerPreference:'high-performance'});KP.r=r;r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.NoToneMapping;r.toneMappingExposure=1;
+   if(!window.THREE)throw Error('WebGL unavailable');kartEnableColor();makeGeo();const r=new THREE.WebGLRenderer({canvas:cv,antialias:ART_AA||(navigator.deviceMemory||4)>=4,powerPreference:'high-performance'});KP.r=r;r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.NoToneMapping;r.toneMappingExposure=1;
    const T=KART_THEMES[KP.track.key],sc=new THREE.Scene();KP.sc=sc;sc.fog=artFog(SKY_THEMES[KP.track.key][2],80,330);sc.add(new THREE.HemisphereLight(0xffffff,0xa0a5ad,.80));const light=new THREE.DirectionalLight(0xfff7ec,.85);light.position.set(15,30,14);sc.add(light);
-   KP.cam=new THREE.PerspectiveCamera(63,1,.15,520);KP.world=kartWorld(KP.track,true);sc.add(KP.world);KP.meshFX=kartFxMeshes(KP.world);
+   KP.cam=new THREE.PerspectiveCamera(63,1,.5,520);KP.world=kartWorld(KP.track,true);sc.add(KP.world);KP.meshFX=kartFxMeshes(KP.world);
    const car=kartCar(kartPhoneMeta(KP.mine),KP.team,true);KP.figures.set(KP.mine,car);KP.world.add(car);
    // A small initial set is primed; the remaining roster is baked a car at a
    // time in preflight, instead of causing a large first-item/start frame spike.
@@ -6083,7 +6093,7 @@ function kartPreflightStep(dt,now,phase,hidden=false){
  return KP.preflightSlowMs>900
 }
 function kartPixelRatio(w,h,dpr,ios,mobile,quality){
- const scale=ios?[.85,1,1.2]:mobile?[1,1.15,1.45]:[1,1.25,1.7],budget=ios?[480000,700000,1050000]:mobile?[600000,950000,1500000]:[1000000,1850000,3200000];
+ const scale=ios?[1.15,1.6,2]:mobile?[1.1,1.6,2]:[1,1.5,2],budget=ios?[480000,900000,1400000]:mobile?[500000,900000,1400000]:[1000000,2200000,3600000];
  return Math.max(.85,Math.min(dpr||1,scale[quality],Math.sqrt(budget[quality]/Math.max(1,w*h))))
 }
 function kartRenderInterval(ios,mobile,quality){return quality===2?1000/60:1000/30}
