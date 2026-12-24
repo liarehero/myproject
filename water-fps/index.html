@@ -1782,6 +1782,8 @@ function frame(now){
  }else if(G.role==='host'&&G.online){hostTick(dt);if(LEAGUE&&MODEL.ok&&frame.pre!==G.pre){frame.pre=G.pre;leaguePrepare()}}
  else if(G.role==='client'){clientTick();if(LEAGUE&&MODEL.ok&&frame.pre!==G.players.size){frame.pre=G.players.size;leaguePrepare()}}
  else{spect+=dt*0.05;camera.position.set(Math.sin(spect)*30,14,Math.cos(spect)*30);camera.lookAt(0,1,0);MAP.waterMat.uniforms.uT.value=now/1000%3600;updateWater(dt)}
+ // 애니멀리그 큰 화면: 시작 전에는 수영장과 선수들을 천천히 돌며 보여 줌
+ if(LEAGUE&&G.role==='host'&&G.st==='lobby'&&MODEL.ok&&frame.pre===G.pre&&window.frameElement?.classList.contains('pre')){preView(dt,now);frame.warm=Math.min(frame.warm||0,3)}
  // 첫 화면·대기실에서는 메뉴에 가려지므로 셰이더 준비용 몇 장만 그리고 쉼 (느린 PC에서 접속이 끊기지 않게)
  if(playing||(frame.warm=(frame.warm||0)+1)<4){camera.updateMatrixWorld();drawFrame(!!(playing&&G.myId!=null&&me()&&me().alive))}
  // 성능 측정 + 해상도 자동 조절
@@ -1825,6 +1827,12 @@ function watchCam(dt){
 /* 시작하자마자 끊기지 않게 캐릭터와 셰이더를 미리 준비 */
 function leaguePrepare(){for(const P of G.players.values())if(P.id!==G.myId){const key=P.animal+colorOf(P)+P.name;if(!P.av||P.avKey!==key){dropAvatar(P);P.av=makeAvatar(P);P.avKey=key;if(P.av)P.av.root.position.set(P.x,0,P.z)}}
  spect=.6;camera.position.set(Math.sin(spect)*30,14,Math.cos(spect)*30);camera.lookAt(0,1,0);frame.warm=2}
+function preView(dt,now){
+ let n=0;const sa=shadowMesh.instanceMatrix.array;
+ for(const P of G.players.values()){if(!P.av)continue;poseAvatar(P,dt);const o=n++*16;sa.fill(0,o,o+16);sa[o]=sa[o+5]=sa[o+10]=sa[o+15]=1;sa[o+12]=P.rx;sa[o+13]=groundUnder(P.rx,P.rz,0)+.015;sa[o+14]=P.rz}
+ shadowMesh.count=n;shadowMesh.instanceMatrix.needsUpdate=true;MAP.waterMat.uniforms.uT.value=now/1000%3600;updateWater(dt);
+ spect+=dt*.07;camera.position.set(Math.sin(spect)*27,15,Math.cos(spect)*27);camera.lookAt(0,1,0);
+}
 if(LEAGUE){
  window.WG={
   // o={role,me,mode,dur,teams,players:[{id,name,animal,team,bot,color}],slow,mute,practice}

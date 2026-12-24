@@ -718,7 +718,7 @@ body[data-team="individual"] .pad{color:#156857}.kit-tabs [data-kit="individual"
 .fb-col{padding:5px;gap:5px}.fb-name{font-size:clamp(16px,6cqh,24px)}.fb-ud{font-size:clamp(16px,6cqh,24px)}
 #pBody:has(.fb-flags) .pc-hint{margin:0}
 @media(max-height:420px){#pBody:has(.fb-flags) .pc-hint{display:none}}
-.wgFrame{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;z-index:2;background:#0b3b66}.wgFrame.on{opacity:1;pointer-events:auto}#player .wgFrame{z-index:30}#hBig{z-index:6}#wgStop{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:3;font-size:13px;padding:7px 13px}#wgProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.wgFrame{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;z-index:2;background:#0b3b66}.wgFrame.pre{opacity:1;z-index:1}#introOv{z-index:3}.wgFrame.on{z-index:2;opacity:1;pointer-events:auto}#player .wgFrame{z-index:30}#hBig{z-index:6}#wgStop{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:3;font-size:13px;padding:7px 13px}#wgProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .kartSteer{right:calc(max(14px,env(safe-area-inset-right)) + max(68px,clamp(77px,25cqh,120px)) + 16px);justify-content:space-between;pointer-events:none}.kartSteer button{pointer-events:auto}
 #kartItemDesc{bottom:calc(24px + max(65px,clamp(72px,24cqh,116px)) + 5px);right:max(14px,env(safe-area-inset-right))}
 #rdyBox{width:100%;display:flex;flex-direction:column;gap:8px;background:#e8f0ff;border-radius:16px;padding:12px 14px}#rdyBox.hide{display:none}.rdy-h{display:flex;gap:12px;align-items:baseline;justify-content:center;flex-wrap:wrap;color:#1d3981}.rdy-h b{font-size:clamp(20px,3vh,30px);font-weight:900}.rdy-h span{font-weight:700;color:#35497d}
@@ -3280,7 +3280,7 @@ function sledStep(g,input,c){
  if(g.fin||g.tick>=SLED_MAX_TICKS)return 0;
  const dt=SLED_DT,x0=g.x,y0=g.y;g.tick++;g.tilt=clamp(input/100,-1,1);
  g.crash=Math.max(0,g.crash-dt);g.boost=Math.max(0,g.boost-dt);g.slow=Math.max(0,g.slow-dt);
- const cruise=25+6*g.y/c.L,target=g.crash>0?3:g.slow>0?SLED_SLOW_SPEED:g.boost>0?cruise+9:cruise;
+ const cruise=24.6+4.6*g.y/c.L,target=g.crash>0?3:g.slow>0?SLED_SLOW_SPEED:g.boost>0?cruise+9:cruise;
  g.v+=(target-g.v)*Math.min(1,dt*(g.crash>0?5:g.v<target?.9:2));
  g.x=clamp(g.x+g.tilt*.6*dt,.03,.97);g.y=Math.min(c.L,g.y+g.v*dt);
  let hit=0;const obs=c.obs;
@@ -3355,25 +3355,26 @@ function makeSledCourse(){
   // fixed lateral line (including x=.03/.97) no longer bypasses the gates.
   // Four gate types come from a shuffled bag, so neither the order nor the
   // openings repeat. Every type leaves a line reachable at .6 track/second.
-  const KINDS=['gate','edge','zigzag','tunnel','edge'];
+  // 맨 끝 통로는 다섯 관문에 한 번, 사이에 다른 관문이 두 개 이상 들어감
+  const KINDS=['gate','edge','zigzag','tunnel','gate'];
   const wall=(y,test)=>{for(let i=0;i<=13;i++){const x=.035+.93*i/13;if(!test(x))add('t',x,y)}};
   const gate=(y,open,...cs)=>wall(y,x=>cs.some(c=>Math.abs(x-c)<open+.045));
   const move=(from,lo,hi,a,b)=>{let c=.5;for(let n=0;n<60;n++){c=rnd(lo,hi);const d=Math.abs(c-from);if(d>=a&&d<=b)return c}return clamp(from<.5?from+a:from-a,lo,hi)};
-  let bag=[],prev='',center=.5;const plates=[];
+  let bag=[],since=9,center=.5;const plates=[];
   for(let y=43;y<L-34;){
-    if(!bag.length){bag=KINDS.slice();for(let i=bag.length-1;i>0;i--){const q=Math.floor(Math.random()*(i+1));[bag[i],bag[q]]=[bag[q],bag[i]]}if(bag[bag.length-1]===prev)bag.unshift(bag.pop())}
-    const kind=prev=bag.pop(),k=y/L,open=.132-.034*k,from=center;let gap=rnd(58,66)-8*k,end=y;
+    if(!bag.length){do{bag=KINDS.slice();for(let i=bag.length-1;i>0;i--){const q=Math.floor(Math.random()*(i+1));[bag[i],bag[q]]=[bag[q],bag[i]]}}while(since+bag.length-1-bag.indexOf('edge')<2)}
+    const kind=bag.pop(),k=y/L,open=.145-.030*k,from=center;let gap=rnd(61,70)-6*k,end=y;since=kind==='edge'?0:since+1;
     if(kind==='edge'){ // 맨 끝에 붙은 통로
-      const far=Math.random()<.5;center=(from<.5)===far?.945:.055;if(Math.abs(center-from)>.66)center=1-center;gate(y,open*.95,center)
+      const far=Math.random()<.5;center=(from<.5)===far?.945:.055;if(Math.abs(center-from)>.66)center=1-center;gate(y,open*1.12,center)
     }else if(kind==='zigzag'){ // 반쪽 벽 두 개를 지그재그로
-      const s=from<.5?1:-1,a=.5+s*.13,b=.5-s*.13;wall(y,x=>s>0?x>a:x<a);wall(y+30,x=>s>0?x<b:x>b);center=.5-s*.30;end=y+30
+      const s=from<.5?1:-1,a=.5+s*.13,b=.5-s*.13;wall(y,x=>s>0?x>a:x<a);wall(y+33,x=>s>0?x<b:x>b);center=.5-s*.30;end=y+33
     }else if(kind==='tunnel'){ // 좁은 통로가 휘면서 이어짐
-      center=move(from,.16,.84,.22,.55);const bend=(center<.5?1:-1)*rnd(.030,.048);for(let i=0;i<3;i++)gate(y+i*7,open*.92,center+bend*i);center+=bend*2;end=y+14
-    }else{center=move(from,.15,.85,.25,.58);gate(y,open*.92,center)}
+      center=move(from,.27,.73,.16,.55);const bend=(center<.5?1:-1)*rnd(.030,.048);for(let i=0;i<3;i++)gate(y+i*7,open*.92,center+bend*i);center+=bend*2;end=y+14
+    }else{center=move(from,.24,.76,.18,.58);gate(y,open*.92,center)}
     if(kind==='gate'||kind==='edge'){if(Math.random()<.5)add('f',center,y+9)}
     // Boulders between gates: random spots and lines, never the same rhythm.
-    const free=gap-6,n=2+(Math.random()<.35+.4*k?1:0);
-    for(let i=0;i<n;i++){const at=end+free*(.24+.50*(i+rnd(.1,.7))/n),x=rnd(.05,.95);add('t',x,at);if(Math.random()<.45)add('t',clamp(x+(Math.random()<.5?-1:1)*rnd(.18,.46),.04,.96),at+1.5)}
+    const free=gap-6,n=2+(Math.random()<.2+.4*k?1:0);
+    for(let i=0;i<n;i++){const at=end+free*(.24+.50*(i+rnd(.1,.7))/n),x=rnd(.05,.95);add('t',x,at);if(Math.random()<.36)add('t',clamp(x+(Math.random()<.5?-1:1)*rnd(.18,.46),.04,.96),at+1.5)}
     if(Math.random()<.35)add('f',rnd(.10,.90),end+gap*.82);
     plates.push([clamp(center+rnd(-.28,.28),.12,.88),end+gap*.17],[rnd(.12,.88),end+gap*.45],[rnd(.12,.88),end+gap*.88]);
     y=end+gap;
@@ -4398,7 +4399,7 @@ function drawStandings(t){
   })
 }
 function render3D(dt,t){
-  if(H.ev==='water'&&WGH.shown)return;
+  if(H.ev==='water'&&WGH.el&&!PRACTICE)return;
   if(H.phase==='lobby'||H.ev==='memory'||H.ev==='carol'){KH.flat?.remove();KH.flat=null;return}if(H.ev==='kart'&&KH.flatMode)return kartHostFlat();if(!T3.ok)return H.ev==='kart'&&H.kart?kartHostFlat():H.ev==='snow'&&H.snow?snowDrawHostFlat(t):drawStandings(t);const kind=T3.kind;
   if(T3.tex.led)T3.tex.led.offset.x=(t*.03)%1;
   const ps=kind==='lobby'?[...H.players.values()].filter(p=>p.on||p.bot):kind==='final'?totals():act();const n=Math.max(1,ps.length);
@@ -4592,7 +4593,7 @@ function hudUpdate(){
   $('#carolStage')?.classList.add('hide');
   if(H.ev==='memory'){$('#hud').classList.add('hide');memHostRender();return}
   $('#memStage').classList.add('hide');
-  if(H.ev==='water'&&WGH.shown){$('#hud').classList.add('hide');return}
+  if(H.ev==='water'&&(WGH.shown||WGH.el&&!PRACTICE)){$('#hud').classList.add('hide');return}
   if(H.ev==='snow'){ $('#hud').classList.add('hide');snowHostHud();return }
   $('#snowHud').classList.add('hide');
   if(H.ev==='penalty'){ $('#hud').classList.add('hide');pkHostRender();return }
@@ -6390,7 +6391,8 @@ function wgDrop(o){if(o.el){try{o.win?.WG?.dispose()}catch(e){}o.el.remove()}o.e
 function wgInsets(o){if(!o.win?.WG)return;let q=$('#wgProbe');if(!q){q=document.createElement('div');q.id='wgProbe';document.body.appendChild(q)}
  const c=getComputedStyle(q),[t,r,b,l]=[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft];document.body.classList.contains('land-force')?o.win.WG.insets(t,b,r,l):o.win.WG.insets(l,r,t,b)}
 /* 큰 화면(또는 혼자 연습) */
-function wgHostOpen(){wgDrop(WGH);WGH.el=wgFrame(PRACTICE?$('#player'):$('#host'),'wgHost')}
+/* 시작 전에도 운동장 대신 수영장을 안내창 뒤에 보여 줌 */
+function wgHostOpen(){wgDrop(WGH);WGH.el=wgFrame(PRACTICE?$('#player'):$('#host'),'wgHost');if(!PRACTICE)WGH.el.classList.add('pre')}
 function wgHostClose(){wgDrop(WGH);$('#wgStop')?.remove()}
 function wgHostSync(){const W=WGH.win?.WG;if(!W)return;const mine=PRACTICE?[...H.players.values()].find(p=>!p.bot):ME.p;
  W.setup({role:'host',me:mine?.active?mine.bib:null,mode:H.team?'team':'ffa',dur:EVENTS.water.time,teams:wgTeams(),mute:SND.mute,practice:PRACTICE,
