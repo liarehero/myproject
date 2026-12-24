@@ -2,9 +2,9 @@
 (function(){
 'use strict';
 const T=THREE,V3=T.Vector3,M4=T.Matrix4,Q=T.Quaternion,EU=T.Euler,K=window.StageKit,{col,mat,merge,rr,clamp,mix}=K,FONT='800 {}px "Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif';
-const ZB=-1.6,CY=12.05,D0=18.45/Math.tan(13.5*Math.PI/180)+2,HV=15.7,AX0=-3.6,AX1=43.6,AY0=-6.4,AY1=93.4,BASE=8.6,SH=24,BULB=[[-1.75,-2.2],[-1.75,0.4],[-1.75,3.0],[-1.75,5.6],[-1.75,11.15],[-1.75,13.85],[-1.75,16.55],[-1.75,19.25],[-1.75,21.95],[-1.75,24.65],[-1.75,27.35],[-1.75,30.05],[-1.75,35.15],[-1.75,37.85],[-1.75,40.55],[-1.75,43.25],[-1.75,45.95],[-1.75,48.65],[-1.75,51.35],[-1.75,54.05],[-1.75,59.15],[-1.75,61.85],[-1.75,64.55],[-1.75,67.25],[-1.75,69.95],[-1.75,72.65],[-1.75,75.35],[-1.75,78.05],[-1.75,82.1],[-1.75,84.8],[41.75,-2.2],[41.75,0.4],[41.75,3.0],[41.75,5.6],[41.75,11.15],[41.75,13.85],[41.75,16.55],[41.75,19.25],[41.75,21.95],[41.75,24.65],[41.75,27.35],[41.75,30.05],[41.75,35.15],[41.75,37.85],[41.75,40.55],[41.75,43.25],[41.75,45.95],[41.75,48.65],[41.75,51.35],[41.75,54.05],[41.75,59.15],[41.75,61.85],[41.75,64.55],[41.75,67.25],[41.75,69.95],[41.75,72.65],[41.75,75.35],[41.75,78.05],[41.75,82.1],[41.75,84.8],[1.33,-4.55],[4.0,-4.55],[6.67,-4.55],[9.33,-4.55],[12.0,-4.55],[14.67,-4.55],[17.33,-4.55],[20.0,-4.55],[22.67,-4.55],[25.33,-4.55],[28.0,-4.55],[30.67,-4.55],[33.33,-4.55],[36.0,-4.55],[38.67,-4.55],[1.33,89.65],[4.0,89.65],[6.67,89.65],[33.33,89.65],[36.0,89.65],[38.67,89.65],[-1.05,-3.9],[41.05,-3.9],[-1.05,88.95],[41.05,88.95]];
+const ZB=-1.6,CY=12.05,D0=18.45/Math.tan(13.5*Math.PI/180)+2,HV=13.2,AX0=-3.6,AX1=43.6,AY0=-6.4,AY1=93.4,BASE=8.6,SH=24,BULB=[[-1.75,-2.2],[-1.75,0.4],[-1.75,3.0],[-1.75,5.6],[-1.75,11.15],[-1.75,13.85],[-1.75,16.55],[-1.75,19.25],[-1.75,21.95],[-1.75,24.65],[-1.75,27.35],[-1.75,30.05],[-1.75,35.15],[-1.75,37.85],[-1.75,40.55],[-1.75,43.25],[-1.75,45.95],[-1.75,48.65],[-1.75,51.35],[-1.75,54.05],[-1.75,59.15],[-1.75,61.85],[-1.75,64.55],[-1.75,67.25],[-1.75,69.95],[-1.75,72.65],[-1.75,75.35],[-1.75,78.05],[-1.75,82.1],[-1.75,84.8],[41.75,-2.2],[41.75,0.4],[41.75,3.0],[41.75,5.6],[41.75,11.15],[41.75,13.85],[41.75,16.55],[41.75,19.25],[41.75,21.95],[41.75,24.65],[41.75,27.35],[41.75,30.05],[41.75,35.15],[41.75,37.85],[41.75,40.55],[41.75,43.25],[41.75,45.95],[41.75,48.65],[41.75,51.35],[41.75,54.05],[41.75,59.15],[41.75,61.85],[41.75,64.55],[41.75,67.25],[41.75,69.95],[41.75,72.65],[41.75,75.35],[41.75,78.05],[41.75,82.1],[41.75,84.8],[1.33,-4.55],[4.0,-4.55],[6.67,-4.55],[9.33,-4.55],[12.0,-4.55],[14.67,-4.55],[17.33,-4.55],[20.0,-4.55],[22.67,-4.55],[25.33,-4.55],[28.0,-4.55],[30.67,-4.55],[33.33,-4.55],[36.0,-4.55],[38.67,-4.55],[1.33,89.65],[4.0,89.65],[6.67,89.65],[33.33,89.65],[36.0,89.65],[38.67,89.65],[-1.05,-3.9],[41.05,-3.9],[-1.05,88.95],[41.05,88.95]];
 // 그림의 층(아래→위 번호 0 노을, 1 바다, 2 우주)을 코스 길이에 맞춰 쌓음
-const THEME={2:[0,2],3:[0,1,2],4:[0,1,0,2]};
+const THEME={3:[0,1,2],4:[0,1,0,2],5:[0,1,0,1,2]};
 const EMO={bump:'💥',portal:'🌀',kick:'😵',mill:'💫'},PI=Math.PI;
 const cylZ=new T.CylinderGeometry(1,1,1,28).rotateX(PI/2),ballG=new T.SphereGeometry(1,18,14);
 function rbox(w,h,d,r){r=Math.min(r,w/2-.01,h/2-.01);const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,PI/2,PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,PI,PI*1.5);
@@ -54,8 +54,6 @@ class FallView{
       for(const x of[-.34,40.34]){const w=new T.Mesh(new T.BoxGeometry(.1,H+3.2,2.7),this.wallM);w.position.set(x,(H-3.2)/2,-.27);w.receiveShadow=true;w.userData.own=1;this.g.add(w)}}
     // 미끄럼 레일
     for(const m of F.ramps){const g=new T.Group();g.position.set(m.x,m.y,0);g.rotation.z=m.a;const q=[{geo:rbox(2*m.l,.4,2.5,.18),c:'#fff1d6'}];for(let i=0;i<9;i++)q.push({geo:rbox(1.1,.2,.06,.08),m:mat(-m.l+2+i*(2*m.l-4)/8,0,1.27),c:'#ff5a7f'});const b=new T.Mesh(merge(q.map(o=>({...o,m:o.m||mat(0,0,0)}))),this.mt.lac);b.castShadow=b.receiveShadow=true;b.userData.own=1;const e=new T.Mesh(rbox(2*m.l-.3,.12,.12,.05),this._nc||(this._nc=this.neon('#39d5ff')));e.position.set(0,-.3,1.15);const k=new T.Mesh(new T.SphereGeometry(.42,20,14),this.mt.brass);k.position.set(m.s*m.l,0,.4);k.castShadow=true;g.add(b,e,k);this.g.add(g)}
-    // 관문: 닫혀 있다가 아래로 젖혀짐
-    this.gateM=F.gates.map((g,gi)=>{const a=[];for(let i=0;i<10;i++){const o=new T.Group();o.position.set(i*4+2,g.y+.3,ZB+.2);const c=i%2?'#ffc531':'#1b1f4c',b=new T.Mesh(merge([{geo:rbox(3.94,.36,2.7,.14),m:mat(0,-.12,1.35),c},{geo:rbox(3.94,.85,.24,.12),m:mat(0,-.2,2.72),c},{geo:cylZ,m:mat(0,-.2,2.88,.2,.2,.1),c:i%2?'#1b1f4c':'#ffc531'}]),this.mt.lac);b.castShadow=b.receiveShadow=true;b.userData.own=1;o.add(b);this.g.add(o);a.push(o)}return a});
     const RB=(x,y,z,w,h,d,rad,c)=>p.push({geo:rbox(w,h,d,rad),m:mat(x,y,z),c});
     // 칸막이와 칸 바닥
     F.bins.forEach((b,i)=>{const t=types[b.ti],x=(b.x0+b.x1)/2,w=b.x1-b.x0;p.push({geo:rbox(w,.36,2*r+.5,.12),m:mat(x,.16,-.1),c:t.col});if(i)RB(b.x0,bh/2,-.05,.26,bh,2*r+.3,.12,'#f7f1e6')});
@@ -118,7 +116,6 @@ class FallView{
     for(const n in this.im)this.im[n].instanceMatrix.needsUpdate=true;
     f.mills.forEach((m,i)=>{if(!F)m.a+=m.w*dt;this.mills[i].rotation.z=m.a});
     f.bumps.forEach((b,i)=>{const u=F?clamp((f.t-b.t)*4,0,1):1,z=Math.sin(u*PI),o=this.bumps[i];o.scale.set(1+.2*z,1+.2*z,1);o.gl.material.opacity=.5+.5*(1-u);const g=b.r*(5.6+3*(1-u));o.gl.scale.set(g,g,1)});this.ports.forEach((o,i)=>o.rotation.z=t*(i%2?2.4:-2.4));
-    this.gateM.forEach((a,k)=>{const g=f.gates[k],u=g.open&&F?clamp((f.t-g.open)*3.2,0,1):0;a.forEach((o,i)=>{const w=clamp(u*1.6-Math.abs(i-4.5)*.08,0,1);o.rotation.x=1.5*(1-Math.pow(1-w,3))})});
     this.bulbs.forEach((b,i)=>b.material.opacity=.34+.5*Math.pow(Math.max(0,Math.sin(t*(F?5:2.2)-i*.9)),2));
     f.bins.forEach((b,i)=>{const o=this.lids[i];o.visible=b.n>=b.cap;if(o.visible){const u=clamp((f.t-b.full)*4,0,1),h=clamp((f.t-(b.hit||-9))*6,0,1);o.scale.x=Math.max(.01,1-Math.pow(1-u,3));o.position.y=f.binH-.16+.3*Math.sin(h*PI)}});this.drawSigns();
     const H=st.h||600,tan=Math.tan(this.cam.fov*PI/360),w=2*this.dist*tan/H,px=this.n<=10?27:this.n<=20?22:this.n<=30?17.5:16,hh=px*w;
@@ -128,7 +125,8 @@ class FallView{
   /* 앞선 무리를 따라 내려가는 카메라. 대기실에서는 코스를 훑어 보여 주고, 출발 카운트에 아래에서 위로 올라감 */
   camera(dt){const st=this.st,f=this.F;st.resize();const c=this.cam,as=(st.w||16)/(st.h||10);if(c.aspect!==as){c.aspect=as;c.updateProjectionMatrix()}
     const tan=Math.tan(c.fov*PI/360),hv=this.hv=Math.max(HV,23.5/as),D=this.dist=hv/tan+2,lo=hv-6.2,hi=Math.max(lo,f.H+5.2-hv);let ty;
-    if(this.mode==='race'){const L=f.p.filter(p=>p.st!=='in');if(f.order.length>=1||!L.length)ty=lo;else{L.sort((a,b)=>a.y-b.y);const k=Math.max(3,Math.ceil(L.length*.35)),g=L.slice(0,k);ty=g.reduce((a,p)=>a+p.y,0)/g.length+hv*.18;ty=Math.min(ty,L[0].y+hv*.62)}}
+    if(this.mode==='race'){const L=f.p.filter(p=>p.st!=='in');if(f.order.length>=1||!L.length)ty=lo;else{ // 무리의 뒤쪽 끝을 화면 위에 맞추고, 남는 공간은 앞(아래)쪽을 보여 줌
+      L.sort((a,b)=>a.y-b.y);const lead=L[Math.min(2,L.length-1)].y,back=L[Math.floor((L.length-1)*.8)].y;ty=Math.min(back+2.6-hv,lead+hv*.55);ty=Math.max(ty,lead-hv*.5)}}
     else if(this.mode==='count'){this.tour+=dt;const u=clamp(this.tour/2.7,0,1);ty=mix(lo,hi,u*u*(3-2*u));this.cy=ty}
     else{this.tour+=dt;const T0=this.tour%19,u=T0<7?0:T0<10.5?(T0-7)/3.5:T0<15.5?1:(19-T0)/3.5;ty=mix(hi,lo,u*u*(3-2*u));this.cy=this.cy==null?ty:this.cy}
     ty=clamp(ty,lo,hi);if(this.cy==null)this.cy=ty;
