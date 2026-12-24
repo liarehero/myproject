@@ -3319,9 +3319,9 @@ function makeSledCourse(){
   // Three broad lane sections: the gate opening alternates left/right/center.
   // Rock spacing is smaller than twice the collision radius, so hugging any
   // fixed lateral line (including x=.03/.97) no longer bypasses the gates.
-  // Six gate types come from a shuffled bag, so neither the order nor the
+  // Four gate types come from a shuffled bag, so neither the order nor the
   // openings repeat. Every type leaves a line reachable at .6 track/second.
-  const KINDS=['gate','edge','twin','zigzag','tunnel','edge'];
+  const KINDS=['gate','edge','zigzag','tunnel','edge'];
   const wall=(y,test)=>{for(let i=0;i<=13;i++){const x=.035+.93*i/13;if(!test(x))add('t',x,y)}};
   const gate=(y,open,...cs)=>wall(y,x=>cs.some(c=>Math.abs(x-c)<open+.045));
   const move=(from,lo,hi,a,b)=>{let c=.5;for(let n=0;n<60;n++){c=rnd(lo,hi);const d=Math.abs(c-from);if(d>=a&&d<=b)return c}return clamp(from<.5?from+a:from-a,lo,hi)};
@@ -3331,9 +3331,6 @@ function makeSledCourse(){
     const kind=prev=bag.pop(),k=y/L,open=.132-.034*k,from=center;let gap=rnd(58,66)-8*k,end=y;
     if(kind==='edge'){ // 맨 끝에 붙은 통로
       const far=Math.random()<.5;center=(from<.5)===far?.945:.055;if(Math.abs(center-from)>.66)center=1-center;gate(y,open*.95,center)
-    }else if(kind==='twin'){ // 통로 두 개, 하나는 바로 뒤가 막힘
-      center=move(from,.12,.88,.18,.55);const fake=move(center,.10,.90,.36,.70);gate(y,open*.86,center,fake);
-      for(const d of[-.075,0,.075])add('t',clamp(fake+d,.035,.965),y+10);end=y+10
     }else if(kind==='zigzag'){ // 반쪽 벽 두 개를 지그재그로
       const s=from<.5?1:-1,a=.5+s*.13,b=.5-s*.13;wall(y,x=>s>0?x>a:x<a);wall(y+30,x=>s>0?x<b:x>b);center=.5-s*.30;end=y+30
     }else if(kind==='tunnel'){ // 좁은 통로가 휘면서 이어짐
