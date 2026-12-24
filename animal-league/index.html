@@ -887,7 +887,7 @@ EVENTS.rps={name:'청홍 가위바위보',icon:'✊',input:'rps',time:0,how:'청
 EVENTS.penalty={name:'청홍 승부차기',icon:'⚽',input:'penalty',time:0,how:'청팀과 홍팀에서 한 명씩 출전! 왼쪽·가운데·오른쪽 중 비밀 선택하세요.<br>두 선수는 키커와 골키퍼를 한 번씩 번갈아 맡아요. 전체 골 수가 동점이면 다음 선수 한 쌍씩 추가 대결!'};
 const WG_POINT={ko:10,assist:5,out:2};
 EVENTS.water={name:'물총대전',icon:'💦',input:'water',time:120,how:'1인칭 물총 대결! 상대를 100% 흠뻑 적시세요.<br><b>흠뻑 적시기 +10점 · 도움 +5점 · 내가 흠뻑 젖으면 -2점</b><br>폰: 왼쪽을 끌어 이동, 오른쪽을 끌어 조준, 💦 발사, 🎈 물풍선<br>물이 떨어지면 분수대나 가운데 수영장에서 채워요.'};
-EVENTS.snow={name:'눈싸움 대전',icon:'❄️',input:'snow',time:120,how:'왼쪽 조이스틱으로 전진·후진하고 좌우로 돌아요.<br>오른쪽 버튼을 누르면 바로 앞을 향해 눈덩이를 던져요!<br>2분 동안 명중 1점! 두 번 맞으면 안전한 다른 위치로 리스폰돼요. 아군은 공격하지 않아요.'};
+EVENTS.snow={name:'눈싸움 대전',icon:'❄️',input:'snow',time:120,how:'왼쪽 조이스틱으로 전진·후진하고 좌우로 돌아요.<br>오른쪽 버튼을 누르면 바로 앞을 향해 눈덩이를 던져요!<br>2분 동안 명중 1점! 세 번 맞으면 안전한 다른 위치로 리스폰돼요. 아군은 공격하지 않아요.'};
 EVENTS.memory={name:'애니멀 메모리',icon:'🧩',input:'memory',time:360,how:'같은 그림의 타일 두 장을 찾아요!<br>한 사람씩 8초 안에 두 장 선택 · 맞히면 1점 · 맞혀도 다음 사람에게 차례가 넘어가요.'};
 EVENTS.carol={name:'애니멀 캐롤 리듬',icon:'🎄',input:'carol',time:0,how:'캐롤의 박자에 맞춰 노트가 판정선에 닿을 때 악기 키를 누르세요!<br>Excellent · Great · Good · Miss / 콤보 보너스'};
 EVENTS.kart={name:'애니멀 카트 그랑프리',icon:'🏎️',input:'kart',time:120,how:'자동 가속! 좌우 버튼으로 코너와 차선을 조종하세요.<br>아이템 상자를 통과하고 바나나·미사일·터보 등을 사용해 추월!<br>2바퀴 완주 · 최대 120초'};
@@ -2415,7 +2415,7 @@ function pkUpdate(dt){
  }
 }
 /* Snow battle: authoritative host simulation, lightweight snapshots, shared collision geometry. */
-const SNOW_HALF=35,SNOW_DT=1/30,SNOW_ROUND=120,SNOW_RAD=.63,SNOW_BALL=.17,SNOW_COOL=.7,SNOW_RESPAWN_PROTECT=1.5;
+const SNOW_HALF=35,SNOW_DT=1/30,SNOW_ROUND=120,SNOW_RAD=.63,SNOW_BALL=.17,SNOW_COOL=.7,SNOW_LIVES=3,SNOW_RESPAWN_PROTECT=1.5;
 const SNOW_WALLS=[
  [-20,-19,8,2.2,1.75],[-20,19,8,2.2,1.75],[20,-19,8,2.2,1.75],[20,19,8,2.2,1.75],
  [-15,-7,2.2,8,1.8],[15,7,2.2,8,1.8],[-15,7,5,2.2,1.65],[15,-7,5,2.2,1.65],
@@ -2549,7 +2549,7 @@ function snowSim(dt,ps){
  const keep=[];
  for(const b of S.balls){const a=snowBallAt(b,b.age),next=Math.min(b.life,b.age+dt),end=snowBallAt(b,next),hit=snowImpact(a,end,b,ps,!!H.team);
    if(hit.t!==Infinity){const q=hit.victim,owner=ps.find(p=>p.bib===b.owner);if(q&&owner&&q.g.immune<=0){owner.g.hits++;q.g.taken++;q.g.immune=.65;q.g.slow=.4;if(H.team)S.team[owner.team]++;
-     const respawn=q.g.taken%2===0;
+     const respawn=q.g.taken%SNOW_LIVES===0;
      if(respawn)snowRespawn(q,ps,!!H.team);
      globalThis.League?.play('snow');send(owner,{t:'snowHit',id:S.id,kind:'hit',name:q.name,hits:owner.g.hits});
      send(q,{t:'snowHit',id:S.id,kind:respawn?'respawn':'taken',name:owner.name,taken:q.g.taken,clock:S.time,...(respawn?{me:snowPack(q)}:{})});
@@ -4055,7 +4055,7 @@ function snowHostScene(){
 function snowHostFrame(dt,t){
  const S=H.snow;if(!S||!T3.extra.snowFigures)return;const mem=T3.extra.snowFigures,ps=act();
  for(const p of ps){let b=mem.get(p.bib);if(!b||snowFigureStale(b)){if(b)T3.ev.remove(b);b=snowFigure(p,!!H.team);b.userData.tag.scale.multiplyScalar(b.userData.proxy?1.24:2.1);mem.set(p.bib,b);T3.ev.add(b)}const g=p.g;b.position.set(g.x,0,g.z);b.rotation.y=g.yaw;snowFigurePose(b,g.spd,t+p.bib,g.slow,g.cd>SNOW_COOL-.32);
- if(g.taken>(b.userData.lastHit||0))T3.extra.snowPuffs.burst(g.x,1.25,g.z,16);b.userData.lastHit=g.taken;if(g.immune>0&&g.taken>0&&g.taken%2===0)b.userData.ring.material.opacity=.55+.35*Math.sin(t*13)}
+ if(g.taken>(b.userData.lastHit||0))T3.extra.snowPuffs.burst(g.x,1.25,g.z,16);b.userData.lastHit=g.taken;if(g.immune>0&&g.taken>0&&g.taken%SNOW_LIVES===0)b.userData.ring.material.opacity=.55+.35*Math.sin(t*13)}
  const flying=S.balls.map(b=>[b.id,snowBallAt(b,b.age)]);snowDrawBalls(T3.extra.snowBalls,flying.map(q=>q[1]));snowPuffTrack(T3.extra.snowSeen,flying,T3.extra.snowPuffs);T3.extra.snowPuffs.step(dt,T3.r.domElement.height);
  const v=snowCameraFrame(ps,t),wide=SNOW_CAM.mode==='wide',dist=snowCameraDistance(SNOW_CAM.mode,T3.cam.aspect||1);
  camTo(v.x,dist,v.z+dist*(wide?.30:.72),v.x,0,v.z);
@@ -4722,7 +4722,7 @@ function onMsg(m){
   if(m.t==='snowStart'){snowPhoneInit(m);return}
   if(m.t==='snowState'){snowPhoneReceive(m);return}
   if(m.t==='snowHit'){if(m.id===SP.id&&P.st.ev==='snow'&&P.st.phase==='play'){if(m.kind==='hit'){if(SP.state&&Number.isFinite(m.hits)){SP.state.hits=Math.max(SP.state.hits,m.hits);snowPhoneScore()}snowPhoneFX('명중! +1점',true);vib([35,25,35])}else if(m.kind==='respawn'&&m.me&&SP.state){const incoming=snowUnpack(m.me);if(snowPhoneApplyRespawn(incoming,performance.now())){SP.clock=Math.max(SP.clock,m.clock||0);snowPhoneScore()}}
-    else if(SP.state&&m.taken>=SP.state.taken){SP.state.taken=m.taken;SP.clock=Math.max(SP.clock,m.clock||0);snowPhoneScore();snowPhoneFX('피격! 체력 1칸 남음',false);vib(150)}}return}
+    else if(SP.state&&m.taken>=SP.state.taken){SP.state.taken=m.taken;SP.clock=Math.max(SP.clock,m.clock||0);snowPhoneScore();snowPhoneFX('피격! 체력 '+(SNOW_LIVES-m.taken%SNOW_LIVES)+'칸 남음',false);vib(150)}}return}
   if(m.t==='pk'){if(P.st.ev==='penalty'&&P.st.phase==='play'){P.pk=m;pkPhoneUpdate()}return}
   if(m.t==='rps'){if(P.st.ev==='rps'&&P.st.phase==='play'){P.rps=m;rpsPhoneUpdate();}return}
   if(m.t==='memory'){if(P.st.ev==='memory'&&P.st.phase==='play'&&P.memory?.id===m.id&&m.seq>=P.memory.seq){P.memory=m;memPhoneUpdate()}return}
@@ -5124,7 +5124,7 @@ function snowSendMove(){
 }
 setInterval(snowSendMove,65);
 function snowPhoneApplyRespawn(incoming,now){
- if(!SP.state||Math.floor(incoming.taken/2)<=Math.floor(SP.state.taken/2))return false;
+ if(!SP.state||Math.floor(incoming.taken/SNOW_LIVES)<=Math.floor(SP.state.taken/SNOW_LIVES))return false;
  Object.assign(SP.state,incoming);
  SP.corX=SP.corZ=SP.corYaw=0;SP.throwAnim=0;
  SP.localBalls=[];SP.shots=[];SP.others.clear();
@@ -5160,7 +5160,7 @@ function snowPhoneReceive(m){
 }
 function snowPhoneScore(){
  const st=SP.state,s=SP.summary;if(!st||!s)return;
- const put=(id,val)=>{const e=$(id);if(e&&e.textContent!==String(val))e.textContent=val};put('#snowPersonal',st.hits+'점');put('#snowLife',st.taken%2?'♥♡':'♥♥');put('#snowTime',Math.floor(s.tl/60)+':'+String(s.tl%60).padStart(2,'0'));put('#snowTeamBlue','청팀 '+s.team[0]);put('#snowTeamRed','홍팀 '+s.team[1]);put('#snowPlace',s.r?s.r+'위 / '+s.n+'명':'준비')
+ const put=(id,val)=>{const e=$(id);if(e&&e.textContent!==String(val))e.textContent=val};put('#snowPersonal',st.hits+'점');put('#snowLife','♥'.repeat(SNOW_LIVES-st.taken%SNOW_LIVES)+'♡'.repeat(st.taken%SNOW_LIVES));put('#snowTime',Math.floor(s.tl/60)+':'+String(s.tl%60).padStart(2,'0'));put('#snowTeamBlue','청팀 '+s.team[0]);put('#snowTeamRed','홍팀 '+s.team[1]);put('#snowPlace',s.r?s.r+'위 / '+s.n+'명':'준비')
 }
 function snowPhoneDispose(){
  if(SP.sc){const shared=new Set(Object.values(T3.geo||{}).concat(Object.values(SNOW_ART))),mats=new Set(Object.values(T3.mats||{})),geo=new Set(),materials=new Set(),tex=new Set();
@@ -5200,7 +5200,7 @@ function snowPhoneResize(){
  else{SP.cv.width=w;SP.cv.height=h}
 }
 function snowRenderPhone(s,b){
- const overlay=s.phase==='intro'?'<div class="snowIntro"><h2>눈싸움 대전</h2><p>왼쪽 조이스틱을 위아래로 밀면 전진·후진해요.<br>좌우로 밀면 방향을 바꿔요.<br>오른쪽 버튼을 누르면 바로 던져요.</p><small>2분 · 명중 1점 · 두 번 피격 시 리스폰</small></div>':s.phase==='countdown'?'<div class="snowIntro"><div class="cd">'+s.cd+'</div><p>왼쪽은 이동과 회전 · 오른쪽은 던지기</p></div>':'';
+ const overlay=s.phase==='intro'?'<div class="snowIntro"><h2>눈싸움 대전</h2><p>왼쪽 조이스틱을 위아래로 밀면 전진·후진해요.<br>좌우로 밀면 방향을 바꿔요.<br>오른쪽 버튼을 누르면 바로 던져요.</p><small>2분 · 명중 1점 · 세 번 피격 시 리스폰</small></div>':s.phase==='countdown'?'<div class="snowIntro"><div class="cd">'+s.cd+'</div><p>왼쪽은 이동과 회전 · 오른쪽은 던지기</p></div>':'';
  // Keep the touched element alive across countdown ticks and the start signal.
  if(s.snowId&&b.dataset.snowMatch===s.snowId&&b.querySelector('.snowStick')&&SP.cv?.isConnected&&SP.id===s.snowId){
    b.querySelector('.snowMessage').innerHTML=overlay;snowPhoneScore();
@@ -5210,7 +5210,7 @@ function snowRenderPhone(s,b){
  snowClearInput(SP);
  b.dataset.snowMatch=s.snowId||'';
  b.classList.add('snowmode');
- b.innerHTML='<div class="snowSurface"><div id="snowView"></div><div class="snowTop">'+(SP.teamMode?'<b id="snowTeamBlue" class="blue">청팀 0</b>':'')+'<b id="snowPersonal">0점</b><b id="snowLife" aria-label="남은 체력">♥♥</b><b id="snowTime">2:00</b>'+(SP.teamMode?'<b id="snowTeamRed" class="red">홍팀 0</b>':'')+'<span id="snowPlace">준비</span></div><div class="snowMessage">'+overlay+'</div><div class="snowReticle">+</div><div class="snowPop" id="snowPop"></div>'+snowStickHTML+'<button id="snowThrow" type="button" aria-label="눈덩이 바로 던지기"><span>❄</span><b>던지기</b></button></div>';
+ b.innerHTML='<div class="snowSurface"><div id="snowView"></div><div class="snowTop">'+(SP.teamMode?'<b id="snowTeamBlue" class="blue">청팀 0</b>':'')+'<b id="snowPersonal">0점</b><b id="snowLife" aria-label="남은 체력">♥♥♥</b><b id="snowTime">2:00</b>'+(SP.teamMode?'<b id="snowTeamRed" class="red">홍팀 0</b>':'')+'<span id="snowPlace">준비</span></div><div class="snowMessage">'+overlay+'</div><div class="snowReticle">+</div><div class="snowPop" id="snowPop"></div>'+snowStickHTML+'<button id="snowThrow" type="button" aria-label="눈덩이 바로 던지기"><span>❄</span><b>던지기</b></button></div>';
  if(SP.id===s.snowId&&SP.state){snowPhoneBuild();$('#snowView').appendChild(SP.cv);snowPhoneResize();snowPhoneScore()}
  snowBindControls(b.querySelector('.snowSurface'),SP,$('#snowThrow'));
 }
@@ -5230,7 +5230,7 @@ function snowPhoneFrame(now){
  SP.localBalls=SP.localBalls.filter(b=>{const age=(now-b.at)/1000;if(age>=b.life)return false;const v=snowBallAt(b,age),a=snowBallAt(b,Math.max(0,age-dt));if(snowWallAt(a,v)!==Infinity)return false;rows.push({...v,key:SP.mine+'|'+b.shotId});return true});
  const button=$('#snowThrow'),pop=$('#snowPop');
  if(button){
-   const busy=now<SP.cdUntil,label=busy?(st.immune>0&&st.taken>0&&st.taken%2===0?'보호 중':'재장전'):'던지기';
+   const busy=now<SP.cdUntil,label=busy?(st.immune>0&&st.taken>0&&st.taken%SNOW_LIVES===0?'보호 중':'재장전'):'던지기';
    const caption=button.querySelector('b');
    if(caption.textContent!==label){caption.textContent=label;button.classList.toggle('cooling',busy)}
  }
