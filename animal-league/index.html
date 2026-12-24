@@ -738,6 +738,8 @@ body[data-team="individual"] .pad{color:#156857}.kit-tabs [data-kit="individual"
 @container (orientation:portrait){#rdy:not(.done){grid-template-columns:1fr;align-content:center}}
 #player .pad.cue{color:#fff;text-shadow:0 2px 6px #0006}body.land .pad:not(.cue){width:min(48cqh,40cqw);font-size:min(44px,14cqh)}
 #host .mem-top{padding-right:290px}
+.rps-solo-line{grid-template-columns:1fr!important}.rps-solo-line>div:first-child{background:none!important}.rps-side.rps-solo{border-color:#7fe3c6;background:#0d4a42e8}.rps-top{position:fixed;left:2vw;top:24vh;width:19vw;display:flex;flex-direction:column;gap:6px;background:#142957d9;border:2px solid #ffe397;border-radius:16px;padding:10px 12px;font-size:clamp(14px,2.3vh,22px)}.rps-top small{font-weight:800;color:#ffe397;font-size:.85em}.rps-top span{display:flex;justify-content:space-between;gap:8px;font-weight:800;color:#fff}.rps-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff3cf}
+#pBody .rps-phone-pair.solo>div{background:#12544a;border-color:#8fe6cf}#pBody .rps-phone-pair.solo>div.me{background:#c98a12;border-color:#ffe39a}
 </style>
 </head>
 <body>
@@ -1357,7 +1359,9 @@ function oxPick8(){
 }
 function speak(t){try{if(SND.mute||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.volume=globalThis.League?.levels.voice??1;u.rate=1.15;speechSynthesis.speak(u)}catch(e){}}
 const RELAY_NAME='청홍 이어달리기',LEG=50;
-function evName(k,relay){return k==='run'&&relay?RELAY_NAME:EVENTS[k].name}
+const RPS_SOLO_HOW='이긴 사람은 자리를 지키고, <b>도전자가 계속 바뀌는</b> 도장깨기!<br>비기면 같은 두 사람이 다시 겨뤄요. 10초 안에 고르지 않으면 자동으로 정해져요.<br>모두 한 번씩은 겨루고, <b>많이 이긴 순서대로 점수</b>를 받아요.';
+const soloRps=k=>k==='rps'&&!(typeof participantView==='function'&&participantView()?P.st.teamMode:H.team);
+function evName(k,relay){return soloRps(k)?'가위바위보 도장깨기':k==='run'&&relay?RELAY_NAME:EVENTS[k].name}
 /* 리듬 런 채보: 같은 seed면 큰 화면과 폰이 똑같은 화살표를 만든다 */
 const RH_TRACKS=[
  {id:'forest',name:'Forest Pop',bpm:106,bars:17,root:60,chords:[[0,4,7],[5,9,12],[9,12,16],[7,11,14]],lead:'triangle',motif:[0,1,2,1,0,2,1,2],groove:[0,2,4,6],accent:760},
@@ -1579,7 +1583,7 @@ function resultTeamSummary(){return {round:H.ev==='carol'&&H.ca?H.ca.total:H.ev=
 /* ----- 로비 UI ----- */
 function buildEvGrid(){
   const g=$('#evGrid');g.innerHTML='';
-  ORDER.filter(k=>H.team||!['tug','rps','penalty'].includes(k)).forEach(k=>{const e=EVENTS[k],b=document.createElement('button');b.className='evbtn'+(H.done[k]?' done':'');
+  ORDER.filter(k=>H.team||!['tug','penalty'].includes(k)).forEach(k=>{const e=EVENTS[k],b=document.createElement('button');b.className='evbtn'+(H.done[k]?' done':'');
     b.innerHTML=`${eventArt(k,H.team)}<span class="en">${evName(k,H.team)}</span><small>${{shake:'폰 흔들기',tugTap:'터치 연타',blow:'마이크에 바람 불기',tilt:'폰 기울이기',rhythm:'화살표 타이밍',flag:'깃발 버튼',ox:'O/X 고르기',rps:'비밀 선택 대결',penalty:'왼쪽·가운데·오른쪽',snow:'조이스틱 이동 · 눈덩이 던지기',memory:'같은 그림 두 장 찾기',carol:'캐롤 타악기 · 건반',water:'1인칭 이동 · 물총 조준',kart:'버튼 조향 · 아이템전'}[e.input]}</small>`;
     b.onclick=()=>{SND.init();openIntro(k)};g.appendChild(b)});
 }
@@ -1684,7 +1688,7 @@ function practiceSync(){
 }
 function renderPracticeLobby(s,b){
   b.classList.add('practice-lobby');b.style.overflowY='auto';
-  const count=H.practiceBots||3,enabled=ORDER.filter(k=>s.teamMode||!['tug','rps','penalty'].includes(k));
+  const count=H.practiceBots||3,enabled=ORDER.filter(k=>s.teamMode||!['tug','penalty'].includes(k));
   b.innerHTML='<div class="practice-wrap"><div class="practice-card"><h2>내 선수</h2><div class="practice-profile"><div class="lobby-avatar">'+portrait(animalOf(s.animal||P.animal),s.teamMode?s.team:null)+'</div><div><strong>'+animalOf(P.animal).name+' 선수</strong><p>누적 '+(s.score||0)+'점</p></div></div>'+modeUI()+'<div class="practice-actions"><button id="changeAnimal">캐릭터 선택</button><button id="practiceSensor">'+(P.motion?'센서 연결됨':'센서 허용')+'</button><button id="practiceMic">'+(P.mic?'마이크 연결됨':P.practiceMicBusy?'마이크 확인 중…':'마이크 허용')+'</button></div><div id="animalGrid" class="animal-grid hide"></div></div><div class="practice-card"><h2>종목 선택</h2><p>학생과 같은 조작 화면에서 연습봇과 경기하세요.</p><div class="practice-opts"><label>경기 방식 <select id="practiceMode"><option value="individual">개인전</option><option value="team">팀전</option></select></label><label>연습봇 <select id="practiceBots">'+[1,3,7,15].map(n=>'<option value="'+n+'">'+n+'명</option>').join('')+'</select></label></div><div class="practice-events">'+enabled.map(k=>'<button data-practice-event="'+k+'">'+eventArt(k,s.teamMode)+'<span>'+evName(k,s.teamMode)+'</span></button>').join('')+'</div></div></div>';
   bindMode(b);$('#practiceSensor').onclick=retryMotion;$('#practiceMic').onclick=practiceMic;
   $('#changeAnimal').onclick=()=>{const grid=$('#animalGrid');grid.classList.toggle('hide');grid.innerHTML=animalGridHTML(P.animal,s.teamMode?s.team:null);bindAnimalGrid(grid)};
@@ -1748,11 +1752,12 @@ function toLobby(){if(H.ev==='carol'){caMusicStop();H.ca=null;$('#carolStage')?.
 
 /* ----- 경기 흐름 ----- */
 function openIntro(k){
-  if(['tug','rps','penalty'].includes(k)&&!H.team)return;
-  if((['rps','penalty'].includes(k)||(k==='memory'&&H.team))&&[0,1].some(i=>![...H.players.values()].some(p=>p.on&&p.team===i))){alert('청팀과 홍팀에 각각 한 명 이상 있어야 진행할 수 있어요.');return;}
+  if(['tug','penalty'].includes(k)&&!H.team)return;
+  if(k==='rps'&&!H.team&&[...H.players.values()].filter(p=>p.on||p.bot).length<2){alert('가위바위보는 두 명 이상 있어야 진행할 수 있어요.');return}
+  if((k==='penalty'||(k==='rps'&&H.team)||(k==='memory'&&H.team))&&[0,1].some(i=>![...H.players.values()].some(p=>p.on&&p.team===i))){alert('청팀과 홍팀에 각각 한 명 이상 있어야 진행할 수 있어요.');return;}
   if(k==='memory'&&![...H.players.values()].some(p=>p.on)){alert('참가 선수를 먼저 입장시켜 주세요.');return;}
   H.ev=k;H.phase='intro';H.rdyId=(H.rdyId||0)+1;H.players.forEach(p=>p.rdy=false);H.rdyAll=false;H.relay=k==='run'&&!!H.team;const e=EVENTS[k];
-  $('#inIc').innerHTML=eventArt(k,H.relay);$('#inName').textContent=evName(k,H.relay);$('#inHow').innerHTML=H.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 되면 폰이 울려요. 그때 폰을 힘껏 흔드세요!':k==='memory'?memHow(H.team):e.how;
+  $('#inIc').innerHTML=eventArt(k,H.relay);$('#inName').textContent=evName(k,H.relay);$('#inHow').innerHTML=H.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 되면 폰이 울려요. 그때 폰을 힘껏 흔드세요!':k==='memory'?memHow(H.team):soloRps(k)?RPS_SOLO_HOW:e.how;
   if(k==='carol'){H.ca=null;const cfg=$('#carolConfig');cfg.innerHTML=caConfigHTML();cfg.classList.remove('hide');const mode=$('#hCaMode');if(mode)mode.onchange=()=>$('#caRepLabel').classList.toggle('hide',mode.value!=='board');}else $('#carolConfig')?.classList.add('hide');
   H.players.forEach(p=>{p.active=p.on;p.res=null;p.pts=0;p.g=initG(k,p)});
   H.rope=0;H.F=[0,0];H.winTeam=-1;H.order=[];
@@ -2339,17 +2344,20 @@ function memPhoneUpdate(){if(P.st.ev==='memory'&&P.st.active&&P.st.phase==='play
 const RPS_HANDS=[{icon:'✌️',name:'가위'},{icon:'✊',name:'바위'},{icon:'✋',name:'보'}];
 function rpsWinner(a,b){return a===b?-1:(a-b+3)%3===1?0:1}
 function rpsInit(ps){
+ if(!H.team&&H.team!==undefined&&ps.length>1){const q=ps.slice();for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}
+  return {solo:true,duo:[q[0],q[1]],queue:q.slice(2),streak:0,teams:[[],[]],base:q.length-1,leg:0,attempt:1,token:0,st:'ready',pick:[null,null],wins:[0,0],winner:-1,extra:false,wait:0,botDue:[0,0],history:[]}}
  const teams=[0,1].map(i=>ps.filter(p=>p.team===i).sort((a,b)=>a.bib-b.bib)),base=Math.max(...teams.map(t=>t.length));
  return {teams,base,leg:0,attempt:1,token:0,st:'ready',pick:[null,null],wins:[0,0],winner:-1,extra:false,wait:0,botDue:[0,0],history:[]}
 }
-function rpsPair(R=H.rps){return R.teams.map(t=>t[R.leg%t.length]||null)}
+function rpsPair(R=H.rps){return R.solo?R.duo:R.teams.map(t=>t[R.leg%t.length]||null)}
 function rpsView(p){
  const R=H.rps,ps=rpsPair(R),side=ps.indexOf(p),reveal=R.st==='reveal'||R.st==='done';
- return {token:R.token,st:R.st,leg:R.leg+1,base:R.base,attempt:R.attempt,extra:R.extra,side,own:side>=0?R.pick[side]:null,
+ return {solo:!!R.solo,streak:R.streak||0,wait:R.solo?R.queue.indexOf(p):-1,nx:R.solo?R.queue[0]?.name||'':'',top:R.solo?rpsTop():null,token:R.token,st:R.st,leg:R.leg+1,base:R.base,attempt:R.attempt,extra:R.extra,side,own:side>=0?R.pick[side]:null,
    ready:R.pick.map(x=>x!==null),hands:reveal?R.pick.slice():null,winner:reveal?R.winner:null,wins:R.wins.slice(),
    pair:ps.map(q=>q?{name:q.name,animal:q.animal,bib:q.bib,on:q.on||q.bot||q.local}:null),
    record:{wins:p.g?.wins||0,losses:p.g?.losses||0,points:p.g?.points||0}}
 }
+const rpsTop=()=>act().filter(p=>p.g.wins>0).sort((a,b)=>b.g.wins-a.g.wins).slice(0,5).map(p=>[p.name,p.g.wins]);
 function rpsPush(){H.players.forEach(p=>send(p,{t:'rps',...rpsView(p)}));rpsHostRender();if(typeof soloPanel==='function')soloPanel()}
 function rpsBegin(){
  const R=H.rps;R.st='chant';globalThis.League?.play('drum');R.token=(H.rpsSeq=(H.rpsSeq||0)+1);R.pick=[null,null];R.winner=-1;R.wait=0;R.botDue=[rnd(.75,1.65),rnd(.75,1.65)];
@@ -2369,8 +2377,8 @@ function rpsChoose(p,token,v){
    R.winner=rpsWinner(...R.pick);R.st='reveal';R.wait=2.1;
    if(R.winner>=0){
      const ps=rpsPair(R),win=R.winner;R.wins[win]++;
-     ps.forEach((q,j)=>{if(j===win){q.g.wins++;q.g.points+=8}else{q.g.losses++;q.g.points+=3}});
-     R.history.push({leg:R.leg,pair:ps.map(q=>q.id),winner:win});globalThis.League?.play('duel')||SND.ding();speak(TEAM[win].name+' 승리!')
+     ps.forEach((q,j)=>{if(j===win){q.g.wins++;q.g.points+=R.solo?1:8}else{q.g.losses++;q.g.points+=R.solo?0:3}});if(R.solo)R.streak=R.last===ps[win].id?R.streak+1:1,R.last=ps[win].id;
+     R.history.push({leg:R.leg,pair:ps.map(q=>q.id),winner:win});globalThis.League?.play('duel')||SND.ding();speak(R.solo?ps[win].name+(R.streak>1?' '+R.streak+'연승!':' 승리!'):TEAM[win].name+' 승리!')
    }else{SND.beep();speak('무승부! 다시!')}
  }
  rpsPush();return true
@@ -2380,9 +2388,13 @@ function rpsUpdate(dt){
  if(R.st==='choose'){
    R.wait+=dt;
    const ps=rpsPair(R);ps.forEach((p,i)=>{if(p?.bot&&R.pick[i]===null&&R.wait>=R.botDue[i])rpsChoose(p,R.token,Math.floor(Math.random()*3))});
+   // 개인전은 한 명이 멈추면 모두 기다리게 되므로 시간이 지나면 자동 선택
+   if(R.solo&&R.st==='choose')ps.forEach((p,i)=>{if(R.st==='choose'&&R.pick[i]===null&&R.wait>=(p.on||p.bot||p.local?10:4))rpsChoose(p,R.token,Math.floor(Math.random()*3))});
  }else if(R.st==='reveal'){
    R.wait-=dt;if(R.wait>0)return;
    if(R.winner<0){R.attempt++;rpsBegin();return}
+   if(R.solo){const w=R.winner;if(!R.queue.length){R.st='done';H.winTeam=-1;const t=rpsTop(),n=t.filter(x=>x[1]===t[0][1]).length;endEvent();speak(n>1?'공동 우승!':t[0][0]+' 최종 우승!');return}
+    R.duo=R.duo.slice();R.duo[1-w]=R.queue.shift();R.leg++;R.attempt=1;rpsBegin();return}
    if(R.leg+1>=R.base&&R.wins[0]!==R.wins[1]){R.st='done';H.winTeam=winningTeam(R.wins);endEvent();speak(TEAM[H.winTeam].name+' 최종 승리!');return}
    R.leg++;R.attempt=1;R.extra=R.leg>=R.base;rpsBegin()
  }
@@ -3160,7 +3172,7 @@ function endEvent(){
   if(H.ev==='water')wgTake();H.phase='result';const k=H.ev;H.done[k]=true;if(k==='water')setTimeout(()=>{if(H.phase!=='play'&&H.phase!=='intro'&&H.phase!=='countdown')wgHostClose()},PRACTICE?0:1300);
   const r=k==='carol'?liveRank().filter(p=>p.g.caPlayed>0):liveRank();
   if(k==='tug'&&H.winTeam<0&&H.rope!==0)H.winTeam=H.rope>0?0:1;
-  const teamEv=k==='tug'||(k==='run'&&H.relay),rpsEv=k==='rps',pkEv=k==='penalty',snowEv=k==='snow',waterEv=k==='water',memEv=k==='memory',caEv=k==='carol',kartEv=k==='kart';
+  const teamEv=k==='tug'||(k==='run'&&H.relay),rpsEv=k==='rps'&&!!H.team,pkEv=k==='penalty',snowEv=k==='snow',waterEv=k==='water',memEv=k==='memory',caEv=k==='carol',kartEv=k==='kart';
   if(caEv){const metric=p=>p.g.caValue||0;r.forEach(p=>{const rank=competitionRank(r,p,metric);p.pts=H.team?Math.round(metric(p)/1000):awardPoints(rank);p.res={rank,tied:rankIsShared(r,p,metric),rec:metric(p).toLocaleString()+'점 · '+p.g.caPlayed+'곡'};p.score+=p.pts});if(H.team)H.winTeam=winningTeam(H.ca.total)}
   else if(memEv){const metric=p=>p.g.pairs||0;r.forEach(p=>{const rank=competitionRank(r,p,metric);p.pts=metric(p);p.res={rank,tied:rankIsShared(r,p,metric),rec:p.pts+'쌍 발견'};p.score+=p.pts});if(H.team)H.winTeam=winningTeam(memScores(H.mem))}
   else if(kartEv){r.forEach((p,i)=>{const rank=i+1;p.pts=awardPoints(rank);p.res={rank,rec:(p.g.fin?p.g.fin.toFixed(2)+'초':Math.round(clamp(p.g.s/KART_TOTAL,0,1)*100)+'% 주행')+' · 아이템 '+p.g.uses+'회 · 명중 '+p.g.hits+'회'};p.score+=p.pts});if(H.team)H.winTeam=winningTeam(teamPoints(r,'pts'))}
@@ -3172,7 +3184,7 @@ function endEvent(){
     r.forEach(p=>{p.pts=H.winTeam<0?5:(p.team===H.winTeam?8:3);p.res={rank:H.winTeam<0?0:(p.team===H.winTeam?1:2),rec:''};p.score+=p.pts});
   }else{
     r.forEach((p,i)=>{const rank=eventRank(r,p,k),metric=eventMetric(k);p.pts=awardPoints(rank);const g=p.g;
-      const rec=k==='flag'?g.ok+'개 성공 · 실수 '+g.miss:k==='ox'?g.ok+'/'+H.ox.qs.length+' 정답':k==='rhythm'?g.score+'점 · P '+g.per+' / G '+g.good+' / M '+g.miss+' · 최대 '+g.maxc+'콤보':g.fin?g.fin.toFixed(2)+'초':(k==='run'?Math.floor(g.d)+'m':k==='balloon'?Math.floor(g.air)+'%':Math.floor(g.y/H.sled.L*100)+'%');
+      const rec=k==='rps'?g.wins+'승 '+g.losses+'패':k==='flag'?g.ok+'개 성공 · 실수 '+g.miss:k==='ox'?g.ok+'/'+H.ox.qs.length+' 정답':k==='rhythm'?g.score+'점 · P '+g.per+' / G '+g.good+' / M '+g.miss+' · 최대 '+g.maxc+'콤보':g.fin?g.fin.toFixed(2)+'초':(k==='run'?Math.floor(g.d)+'m':k==='balloon'?Math.floor(g.air)+'%':Math.floor(g.y/H.sled.L*100)+'%');
       p.res={rank,rec,tied:!!metric&&rankIsShared(r,p,metric)};p.score+=p.pts});
   }
   SND.fan();bigText('경기 종료!','end');
@@ -3186,7 +3198,7 @@ function endEvent(){
   const L=$('#resList');L.innerHTML='';
   r.forEach(p=>{const r=p.res,rec=teamEv?TEAM[p.team].name+(p.g.legs&&p.g.legs.length?' · '+p.g.legs.join(',')+'번 주자':''):(H.team?TEAM[p.team].name+' · ':'')+r.rec;
     L.appendChild(rowEl(teamEv?(p.team===H.winTeam?'승':H.winTeam<0?'무':'패'):(r.tied?'공동 ':'')+r.rank+'위',p,rec,'+'+p.pts+'점',r.rank,p.score))});
-  const nx=ORDER.find(x=>(H.team||!['tug','rps','penalty'].includes(x))&&!H.done[x]);
+  const nx=ORDER.find(x=>(H.team||!['tug','penalty'].includes(x))&&!H.done[x]);
   $('#nextBtn').textContent=nx?'다음 종목: '+evName(nx,H.team):'종합 시상식 열기';
   setTimeout(()=>{if(H.phase==='result')setOv('#resOv')},1400);
   broadcast();
@@ -3202,7 +3214,7 @@ function rowEl(rk,p,rec,pt,m,cumulative){
   d.append(a,i,n,r,t);return d;
 }
 function nextEvent_(){}
-function nextEvent(){const nx=ORDER.find(x=>(H.team||!['tug','rps','penalty'].includes(x))&&!H.done[x]);if(nx)openIntro(nx);else showFinal()}
+function nextEvent(){const nx=ORDER.find(x=>(H.team||!['tug','penalty'].includes(x))&&!H.done[x]);if(nx)openIntro(nx);else showFinal()}
 function showFinal(){
   SND.init();H.phase='final';H.ev=null;const t=totals(),sums=teamPoints(t,'score'),teamMode=!!H.team;
   H.winTeam=teamMode?winningTeam(sums):-1;
@@ -4243,7 +4255,7 @@ function setScene(kind){
   if(kind==='rps'){
     const g=T3.ev,deck=new THREE.Mesh(new THREE.CylinderGeometry(8.6,9.0,.6,56),matFor('#1d3975'));deck.position.y=.3;g.add(deck);
     const trim=new THREE.Mesh(new THREE.CylinderGeometry(8.65,8.65,.12,56),matFor('#eabe56',{metalness:.18,roughness:.3}));trim.position.y=.62;g.add(trim);
-    for(const i of [0,1]){const x=i===0?-3.5:3.5,pad=new THREE.Mesh(new THREE.CylinderGeometry(2.75,2.75,.5,44),matFor(TEAM[i].c));pad.position.set(x,.87,0);g.add(pad);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.55,.08,8,44),matFor('#fff1a4'));ring.rotation.x=Math.PI/2;ring.position.set(x,1.15,0);g.add(ring)}
+    for(const i of [0,1]){const x=i===0?-3.5:3.5,pad=new THREE.Mesh(new THREE.CylinderGeometry(2.75,2.75,.5,44),matFor(H.rps?.solo?'#2a9d84':TEAM[i].c));pad.position.set(x,.87,0);g.add(pad);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.55,.08,8,44),matFor('#fff1a4'));ring.rotation.x=Math.PI/2;ring.position.set(x,1.15,0);g.add(ring)}
   }
   if(kind==='sled'){
     ps.forEach(p=>{const b=liteBuddy({...p,bib:0})||makeBuddy(p);T3.buddies.set(p.id,b);T3.ev.add(b);b.scale.setScalar(.85);addSled(b,p.team);b.userData.tag.position.y=3.5;
@@ -4518,11 +4530,19 @@ function pkHostRender(){
  $('#pkHostBody').innerHTML='<div class="rps-scoreline"><div><small>청팀</small><b>'+R.goals[0]+'</b></div><div class="rps-title"><b>승부차기</b><small>'+title+' · '+(R.kick+1)+'/2 슛</small></div><div><small>홍팀</small><b>'+R.goals[1]+'</b></div></div><div class="rps-message">'+msg+'</div>'+flat+'<div class="rps-duel">'+sides+'</div>';
 }
 $('#pkStop').onclick=()=>{if(confirm('승부차기를 중단할까요? 이번 종목 점수는 반영하지 않습니다.'))toLobby()};
+function rpsSoloRender(R,ps,reveal){
+ const msg=H.phase==='countdown'?'준비!':R.st==='chant'?'가위, 바위, 보!':reveal?(R.winner<0?'무승부! 다시 한 번!':ps[R.winner].name+(R.streak>1?' '+R.streak+'연승!':' 승리!')):'두 선수 선택 중 (10초)';
+ const side=ps.map((p,i)=>{const hand=reveal&&R.pick[i]!==null?RPS_HANDS[R.pick[i]]:null,ready=R.pick[i]!==null,on=p.on||p.bot||p.local,king=R.last===p.id;
+  return '<div class="rps-side rps-solo"><div class="rps-person">'+portrait(animalOf(p.animal),null)+'<div><b>'+esc(p.name)+'</b><small>'+(king?'👑 도장 주인 · '+R.streak+'연승 중':R.leg?'🥊 도전자':'첫 대결')+' · 총 '+p.g.wins+'승</small></div></div><div class="rps-hand '+(reveal&&R.winner===i?'rps-won':'')+'"><span>'+(hand?hand.icon:ready?'✓':'?')+'</span><b>'+(hand?hand.name:ready?'선택 완료':on?'선택 대기':'재접속 대기')+'</b></div></div>'}).join('');
+ const top=rpsTop(),next=R.queue.slice(0,3).map(p=>esc(p.name)).join(' → ');
+ $('#rpsHostBody').innerHTML='<div class="rps-scoreline rps-solo-line"><div class="rps-title"><b>가위바위보 도장깨기</b><small>'+(R.leg+1)+' / '+R.base+'번째 대결'+(R.attempt>1?' · '+R.attempt+'차 시도':'')+' · '+(next?'다음 도전자 '+next+(R.queue.length>3?' 외 '+(R.queue.length-3)+'명':''):'마지막 대결!')+'</small></div></div><div class="rps-message">'+esc(msg)+'</div>'+(top.length?'<div class="rps-top"><small>많이 이긴 순서</small>'+top.map(t=>'<span><b>'+esc(t[0])+'</b>'+t[1]+'승</span>').join('')+'</div>':'')+'<div class="rps-duel">'+side+'</div>';
+}
 function rpsHostRender(){
  const el=$('#rpsStage'),on=H.ev==='rps'&&H.rps&&['countdown','play'].includes(H.phase);
  el.classList.toggle('hide',!on);if(!on){el.dataset.key='';return}
  const R=H.rps,ps=rpsPair(R),reveal=R.st==='reveal'||R.st==='done',key=[H.phase,Math.ceil(H.cd||0),R.token,R.st,...R.pick.map(x=>x===null?'-':reveal?x:'Y'),...R.wins,...ps.map(p=>p?.on||p?.bot||p?.local)].join('|');
  if(el.dataset.key===key)return;el.dataset.key=key;el.classList.toggle('flat-rps',!T3.ok);
+ if(R.solo){rpsSoloRender(R,ps,reveal);return}
  const duel=R.extra?'최종 결정전':(R.leg+1)+' / '+R.base+'번째 대결',msg=H.phase==='countdown'?'준비!':R.st==='chant'?'가위, 바위, 보!':reveal?(R.winner<0?'무승부! 같은 선수 재대결':TEAM[R.winner].name+' 1승!'):'두 선수 선택 중';
  const teamHTML=ps.map((p,i)=>{
    const hand=reveal&&R.pick[i]!==null?RPS_HANDS[R.pick[i]]:null,ready=R.pick[i]!==null;
@@ -6250,12 +6270,12 @@ function renderPlayer(){
     b.innerHTML=`<div class="lobby-avatar">${portrait(animalOf(s.animal||P.animal),s.teamMode?s.team:null)}</div><h2>${title}</h2><p>${s.teamMode?'내 개인 순위: '+(s.totalTied?'공동 ':'')+s.trank+'위 · ':''}누적 <b style="color:var(--yl);font-size:26px">${s.score}</b>점 (${s.tn}명 중)</p>`+(s.teamMode&&s.teamScores?`<div class="phone-team-scores teamsc">${teamCards(s.teamScores.cumulative)}</div>`:'');return}
   if(!e)return;
   if(!s.active&&(s.phase==='play'||s.phase==='countdown'||s.phase==='intro')){b.innerHTML=`<div class="big">👀</div><h2>관전 중</h2><p>이번 경기가 이미 시작됐어요.<br>다음 종목부터 함께해요!</p>`;return}
-  if(s.phase==='intro'){const mm=['shake','blow','tilt','ox'].includes(e.input);b.innerHTML=`<div class="big">${eventArt(s.ev,s.relay)}</div><h2>${evName(s.ev,s.relay)}</h2><p>${s.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 오면 폰을 흔들거나 버튼을 연타하세요!':s.ev==='memory'?memHow(s.teamMode):e.how}</p>${mm?modeLine():howPhone(e.input)}`;return}
+  if(s.phase==='intro'){const mm=['shake','blow','tilt','ox'].includes(e.input);b.innerHTML=`<div class="big">${eventArt(s.ev,s.relay)}</div><h2>${evName(s.ev,s.relay)}</h2><p>${s.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 오면 폰을 흔들거나 버튼을 연타하세요!':s.ev==='memory'?memHow(s.teamMode):soloRps(s.ev)?RPS_SOLO_HOW:e.how}</p>${mm?modeLine():howPhone(e.input)}`;return}
   if(s.phase==='countdown'){b.innerHTML=`<div class="big">${eventArt(s.ev,s.relay)}</div><div class="cd">${s.cd}</div><p>준비~</p>`;return}
   if(s.phase==='result'){b.style.overflowY='auto';const r=s.res;let h;
     if(!r){b.innerHTML='<h2>경기 종료</h2><p>다음 종목에 참가해 주세요.</p>';return}
     if(s.ev==='penalty')h='<div class="big">⚽</div><h2>승부차기 완료!</h2><p>'+esc(r.rec)+'</p>';
-    else if(s.ev==='rps')h='<div class="big">✊</div><h2>대결 완료!</h2><p>내 기록 '+esc(r.rec)+'</p>';
+    else if(s.ev==='rps'&&s.teamMode)h='<div class="big">✊</div><h2>대결 완료!</h2><p>내 기록 '+esc(r.rec)+'</p>';
     else if(s.ev==='tug'||(s.ev==='run'&&s.relay))h=r&&r.rank===1?'<div class="big">🎉</div><h2>우리 팀 승리!</h2>':r&&r.rank===0?'<div class="big">🤝</div><h2>무승부!</h2>':'<div class="big">😭</div><h2>아깝다!</h2>';
     else h=`<div class="big">${r&&r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:'👏'}</div><h2>${r?(r.tied?'공동 ':'')+r.rank+'위!':'완료'}</h2><p>기록 ${r?esc(r.rec):''}</p>`;
     b.innerHTML=`<div class="lobby-avatar">${portrait(animalOf(s.animal||P.animal),s.teamMode?s.team:null)}</div>`+h+`<p style="font-size:22px">+<b style="color:var(--cy)">${s.pts}</b>점 · 누적 ${s.score}점</p>`+(s.teamMode&&s.teamScores?.round?`<div class="phone-team-scores teamsc">${teamCards(s.teamScores.round,s.teamScores.cumulative,s.ev==='water'?'팀 평균':s.ev==='snow'?'명중 합계':undefined)}</div>`:'');return}
@@ -6306,10 +6326,20 @@ function rpsPhoneChoose(v){
 function renderRpsPhone(s,b){
  b.innerHTML='<div id="rpsPhone" class="rps-phone"></div>';rpsPhoneUpdate()
 }
+function rpsPhoneSolo(box,R,mine,choice,reveal){
+ const key=[R.token,R.st,R.side,R.own,choice,...R.ready,R.wait,R.winner,R.record.wins].join('|');if(box.dataset.key===key)return;box.dataset.key=key;
+ const won=mine&&reveal&&R.winner===R.side;
+ const msg=R.st==='chant'?(mine?'내 차례! 큰 화면의 음성을 들어요':'가위, 바위, 보!'):reveal?(R.winner<0?'무승부! 다시 한 번':mine?(won?(R.streak>1?R.streak+'연승! ':'승리! ')+(R.nx?'다음 도전자가 와요':'마지막까지 지켰어요!'):'아깝다! 도장을 내줬어요'):esc(R.pair[R.winner].name)+' 승리!'):mine?(choice!==null?'선택 완료 · 상대 대기':'내 차례! 10초 안에 선택'):R.wait===0?'다음 도전자는 나! 준비하세요':R.wait>0?'내 차례까지 '+R.wait+'명 남았어요':'내 대결은 끝났어요 · 응원해 주세요';
+ const pair=R.pair.map((p,i)=>'<div class="'+(i===R.side?'me':'')+'"><small>'+(i===R.side?'나':'상대')+'</small><b>'+esc(p?.name||'—')+'</b><span>'+(reveal&&R.hands?RPS_HANDS[R.hands[i]]?.icon||'?':R.ready[i]?'✓':'?')+'</span></div>').join('');
+ const buttons=mine&&R.st==='choose'?'<div class="rps-choice">'+RPS_HANDS.map((h,i)=>'<button type="button" data-hand="'+i+'" '+(choice!==null?'disabled':'')+' class="'+(choice===i?'chosen':'')+'"><span>'+h.icon+'</span><b>'+h.name+'</b></button>').join('')+'</div>':'';
+ box.innerHTML='<div class="rps-phone-score"><b>도장깨기</b><span>'+R.leg+' / '+R.base+'번째 대결</span><b>내 승리 '+R.record.wins+'</b></div><div class="rps-phone-pair solo">'+(mine?pair:pair.replace(/<small>상대<\/small>/g,''))+'</div><h2>'+msg+'</h2>'+buttons+(!mine&&R.top?.length?'<p>'+R.top.slice(0,3).map(t=>esc(t[0])+' '+t[1]+'승').join(' · ')+'</p>':'');
+ box.querySelectorAll('[data-hand]').forEach(el=>el.onclick=()=>rpsPhoneChoose(+el.dataset.hand))
+}
 function rpsPhoneUpdate(){
  const box=$('#rpsPhone'),R=P.rps;if(!box||!R)return;
  if(P.rpsPending&&(R.token!==P.rpsPending.token||R.own!==null||R.st!=='choose'))P.rpsPending=null;
  const mine=R.side>=0,choice=R.own??(P.rpsPending?.token===R.token?P.rpsPending.v:null),reveal=R.st==='reveal'||R.st==='done';
+ if(R.solo){rpsPhoneSolo(box,R,mine,choice,reveal);return}
  const result=R.st==='chant'?'큰 화면의 음성을 들어요!':reveal?(R.winner<0?'무승부! 같은 선수 재도전':R.winner===P.st.team?'우리 팀 승리!':'상대 팀 승리!'):mine?(choice!==null?'선택 완료 · 상대 대기':'내 차례! 비밀 선택'):'응원 중 · 내 차례를 기다려요';
  const key=[R.token,R.st,R.side,R.own,choice,...R.ready,...R.wins,R.winner].join('|');if(box.dataset.key===key)return;box.dataset.key=key;
  const title=R.extra?'최종 결정전':R.leg+' / '+R.base+'번째 대결';
@@ -6429,7 +6459,7 @@ function rdyBuild(){
   btn:'<div class="rdy-btns">'+(RDY_BTN[s.ev]||RDY_BTN.memory).map(q=>'<button type="button" data-r="'+q[0]+'"><b>'+q[1]+'</b>'+(q[2]?'<small>'+q[2]+'</small>':'')+'</button>').join('')+'</div><p>버튼을 <b>한 번씩 모두</b> 눌러 보세요</p>'}[k];
  const sensorUI=!sen?'':'<div class="rdy-mode">'+(P.mode==='sensor'?'<span class="'+(k==='blow'||k==='tap'?P.mic:P.motion?'ok':'')+'">'+(inputType()==='blow'?(P.mic?'✔ 마이크 연결됨':'✖ 마이크를 못 써서 버튼으로 해요'):P.motion?'✔ 동작센서 연결됨':P.motionState==='checking'?'… 센서 확인 중':'✖ 동작센서 신호 없음')+'</span><button type="button" class="btn sub" id="rdyToTap">버튼으로 하기</button>':'<span>👆 버튼 조작</span><button type="button" class="btn sub" id="rdyToSen">센서로 하기</button>')+(wait?'<button type="button" class="btn sub" id="rdyRetry">센서 허용·다시 확인</button>':'')+'</div>';
  const kart=s.ev==='kart'?'<label class="rdy-gfx">그래픽 <select id="rdyKart"><option value="auto">자동 (권장)</option><option value="3d">3D 고정</option><option value="lite">경량 고정</option></select></label>':'';
- el.innerHTML='<div class="rdy-info"><h2>'+evName(s.ev,s.relay)+'</h2><p>'+(s.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 오면 흔들거나 연타하세요!':s.ev==='memory'?memHow(s.teamMode):e.how)+'</p>'+sensorUI+kart+'</div><div class="rdy-test"><div class="rdy-t">조작 테스트</div>'+test+'<button type="button" class="btn" id="rdyBtn" disabled>테스트를 먼저 해 주세요</button></div>';
+ el.innerHTML='<div class="rdy-info"><h2>'+evName(s.ev,s.relay)+'</h2><p>'+(s.relay?'우리 팀 주자가 차례로 50m씩 달려요.<br>내 차례가 오면 흔들거나 연타하세요!':s.ev==='memory'?memHow(s.teamMode):soloRps(s.ev)?RPS_SOLO_HOW:e.how)+'</p>'+sensorUI+kart+'</div><div class="rdy-test"><div class="rdy-t">조작 테스트</div>'+test+'<button type="button" class="btn" id="rdyBtn" disabled>테스트를 먼저 해 주세요</button></div>';
  el.querySelectorAll('[data-r]').forEach(q=>q.onpointerdown=ev=>{ev.preventDefault();rdyHit(q.dataset.r);q.classList.add('press');setTimeout(()=>q.classList.remove('press'),90)});
  const st=$('#rdyStick');if(st){let o=null;const knob=st.firstChild;st.onpointerdown=ev=>{ev.preventDefault();o=[ev.clientX,ev.clientY];st.setPointerCapture?.(ev.pointerId)};
   st.onpointermove=ev=>{if(!o)return;let x=ev.clientX-o[0],y=ev.clientY-o[1];if(document.body.classList.contains('land-force'))[x,y]=[y,-x];const d=Math.hypot(x,y),q=Math.min(1,34/(d||1));knob.style.transform='translate('+x*q+'px,'+y*q+'px)';if(d>24)rdyHit('S')};
