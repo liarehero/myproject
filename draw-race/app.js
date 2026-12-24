@@ -52,10 +52,10 @@ async function openHost(){
   if(old)for(const p of old.pl)H.pl.set(p.id,{...p,seen:0});
   drawSetup();drawQR();startNet(!!old);
   try{
-    const t='https://cdn.jsdelivr.net/npm/three@0.147.0/';await loadScript(t+'build/three.min.js');await loadScript(t+'examples/js/loaders/GLTFLoader.js');await loadScript('scene.js?v=1');
+    const t='https://cdn.jsdelivr.net/npm/three@0.147.0/';await loadScript(t+'build/three.min.js');await loadScript(t+'examples/js/loaders/GLTFLoader.js');await loadScript('scene.js?v=2');
     try{await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"','두근출발결승'),document.fonts.load('700 40px "Pretendard Variable"','가')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
     const st=new RaceStage($('#cv'));await st.load();ST=st;show('#load',false);lobbyScene();loop();refresh();
-  }catch(e){console.error(e);$('#load').textContent='경기장을 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'}
+  }catch(e){console.error(e);let gl=null;try{gl=document.createElement('canvas').getContext('webgl')}catch(_){}$('#load').textContent=gl?'경기장을 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.':'이 브라우저는 3D 화면이 꺼져 있어요. 크롬 설정에서 그래픽 가속을 켜거나 다른 PC에서 열어 주세요.';$('#btnStart').textContent='경기장을 열 수 없어요'}
 }
 function startNet(keep){
   let clash=false,asked=false;
