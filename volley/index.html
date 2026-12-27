@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>애니멀 비치발리볼</title>
+<meta name="description" content="동물 친구들과 최대 9대 9 비치발리볼. 조이스틱과 버튼 하나로 받고, 올리고, 때려요.">
+<meta name="theme-color" content="#2b2a6b"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏐</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="load"><b>해변으로 가는 중</b><div><i id="loadBar"></i></div></div>
+
+<main id="home" class="ui" hidden>
+  <h1>애니멀<br>비치발리볼</h1>
+  <form id="me" autocomplete="off">
+    <label for="nm">이름</label><input id="nm" maxlength="6" placeholder="6글자까지" enterkeyhint="done">
+    <div id="pick" role="radiogroup" aria-label="캐릭터 고르기"></div>
+  </form>
+  <div id="invite" hidden><button class="btn gold" id="btnInv"></button></div>
+  <div id="acts">
+    <button class="btn gold" id="btnSolo">혼자 연습하기</button>
+    <button class="btn" id="btnHost">방 만들기</button>
+    <form id="codeF"><input id="code" inputmode="numeric" maxlength="4" placeholder="방 코드 4자리" aria-label="방 코드" autocomplete="off"><button class="btn dark">들어가기</button></form>
+  </div>
+</main>
+
+<main id="lobby" class="ui" hidden>
+  <section id="inv"><div id="qr"></div><div><small>방 코드</small><b id="codeB">----</b><p id="netS" aria-live="polite"></p></div></section>
+  <section id="sets">
+    <div class="row"><span>팀당 인원</span><div class="step"><button id="nDn" aria-label="줄이기">−</button><b id="nV"></b><button id="nUp" aria-label="늘리기">+</button></div></div>
+    <div class="row"><span>몇 점까지</span><div class="seg" id="toS"><button data-v="7">7</button><button data-v="11">11</button><button data-v="15">15</button><button data-v="21">21</button></div></div>
+    <div class="row"><span>봇 실력</span><div class="seg" id="lvS"><button data-v="1">쉬움</button><button data-v="2">보통</button><button data-v="3">어려움</button></div></div>
+    <div class="row" id="roleR"><span>이 화면은</span><div class="seg" id="roS"><button data-v="1">나도 뛰기</button><button data-v="0">중계만</button></div></div>
+  </section>
+  <section id="teams"><div class="tm t0"><h2>레드 팀</h2><ul id="l0"></ul></div><div class="tm t1"><h2>블루 팀</h2><ul id="l1"></ul></div></section>
+  <footer><button class="btn dark" id="btnOut">나가기</button><button class="btn dark" id="btnSwap">팀 바꾸기</button><button class="btn gold" id="btnGo">경기 시작</button><p id="wait" hidden>방장이 시작하면 바로 들어가요</p></footer>
+</main>
+
+<div id="hud" hidden>
+  <div id="sb"><span class="s" id="sA">0</span><i id="pA"></i><small id="sT"></small><i id="pB"></i><span class="s" id="sB">0</span></div>
+  <button id="btnMenu" aria-label="메뉴"><i></i><i></i><i></i></button>
+  <div id="msg" aria-live="polite"></div>
+  <div id="tip" hidden></div>
+  <div id="gauge" hidden><p>금색일 때 누르면 강서브</p><div><u></u><em></em><i id="gN"></i></div></div>
+  <div id="joy"><i></i></div><div id="joyHint" aria-hidden="true"><i></i></div>
+  <button id="act" aria-label="동작"><b id="actT">점프</b></button>
+</div>
+<div id="menu" class="ui" hidden><button class="btn gold" id="mBack">계속하기</button><button class="btn dark" id="mSnd">소리 끄기</button><button class="btn dark" id="mFull">전체화면</button><button class="btn dark" id="mHelp">조작 방법</button><button class="btn dark" id="mEnd">경기 끝내기</button></div>
+<div id="help" class="ui" hidden><h2>조작은 두 개뿐</h2><dl><dt>왼쪽 화면을 끌면</dt><dd>움직여요. 바닥의 동그라미가 공이 떨어질 자리예요.</dd><dt>오른쪽 버튼</dt><dd>받기, 올리기, 때리기, 막기가 상황에 맞게 저절로 바뀌어요. 버튼이 금색으로 빛날 때 누르면 퍼펙트.</dd><dt>때릴 때 왼쪽을 밀면</dt><dd>그 방향으로 공이 꽂혀요.</dd><dt>공이 멀면</dt><dd>몸을 날려 받아요. 급하면 버튼을 꾹 눌러 두세요.</dd></dl><p class="key">컴퓨터는 방향키와 스페이스바</p><button class="btn gold" id="hOk">알겠어요</button></div>
+<div id="over" class="ui" hidden><h2 id="oT"></h2><p id="oS"></p><ol id="oL"></ol><div><button class="btn gold" id="oAg">한 판 더</button><button class="btn dark" id="oLb">대기실로</button></div><p id="oW" hidden>방장이 다음 경기를 준비하고 있어요</p></div>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="sim.js?v=1"></script><script src="scene.js?v=1"></script><script src="net.js?v=1"></script><script src="app.js?v=1"></script>
+</body>
+</html>
