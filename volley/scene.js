@@ -141,12 +141,18 @@ class Stage{
   camera(dt,W,bp){
     const c=this.cam,HL=this.HL||12,HW=this.HW||8,D=this.cd||(this.cd={p:new V3(-20,9,0),l:new V3(),f:44,k:0});let P=A1,L=A2,f=44;
     const as=c.aspect,me=W.me!=null&&W.view==='play'?this.vis.get(W.me):null;
-    if(me){const s=W.my?1:-1,bx=bp?bp.x*s:HL*.3,bz=bp?bp.z:0,far=clamp((1.9-as)/.6,0,1);const ax=clamp(me.x*s,HL*.38,HL+1);P.set(s*Math.min(19.3,ax*.62+HL*.62+3.2+far*2),5.2+HL*.42+far*1.5,clamp(me.z*.62+bz*.12,-11,11));L.set(s*(ax*.34-3.2),1.1+(bp?clamp(bp.y-3,0,4)*.22:0),clamp(me.z*.42+bz*.3,-9,9));f=44+far*8}
+    if(me){const s=W.my?1:-1,F=this.fitCam(HL,HW,as),ex=Math.max(0,me.x*s-HL-.3),ez=Math.sign(me.z)*Math.max(0,Math.abs(me.z)-HW),z=ez*.9+(me.z-ez)*.07+(bp?clamp(bp.z,-HW,HW)*.03:0);
+      P.set(s*(F.x+ex*.8),F.y+ex*.3,z);L.set(s*(F.x+ex*.8-10*Math.cos(F.p)),F.y+ex*.3-10*Math.sin(F.p),z);f=F.f}
     else if(W.view==='orbit'){const a=this.time*.07;P.set(Math.cos(a)*18,7.5+Math.sin(a*.7)*1.5,Math.sin(a)*13.2);L.set(0,1.6,0);f=46}
     else{const x=bp?bp.x:0;P.set(x*.34,9.6+HW*.1,14.9);L.set(x*.46,1.0,-1.2);f=clamp(51*1.78/Math.max(1.2,as),36,64)*mix(.8,1,clamp((HL-8)/4.5,0,1))}
     const k=D.v!==W.view+W.my?1:1-Math.exp(-dt*(me?5.5:3.2));D.v=W.view+W.my;D.p.lerp(P,k);D.l.lerp(L,k);D.f=mix(D.f,f,k);c.position.copy(D.p);if(this.shake>0){this.shake=Math.max(0,this.shake-dt*1.1);const q=this.shake*.5;c.position.x+=(Math.random()-.5)*q;c.position.y+=(Math.random()-.5)*q;c.position.z+=(Math.random()-.5)*q}
     {const o=W.view==='orbit',k=(o?1:0)+(as<1?2:0)+this.w*4;if(k!==D.o){D.o=k;if(o)c.setViewOffset(this.w,this.h,as<1?0:-this.w*.2,as<1?this.h*.22:0,this.w,this.h);else c.clearViewOffset()}}
     if(Math.abs(c.fov-D.f)>.01){c.fov=D.f;c.updateProjectionMatrix()}c.lookAt(D.l);c.updateMatrixWorld();if(this.sky)this.sky.position.copy(c.position)}
+  /* 우리 코트 네 모서리(서브 자리 포함)와 상대 코트 끝 선수까지 다 들어오는 가장 가까운 자리 */
+  fitCam(HL,HW,as){const k=HL+'_'+as.toFixed(2);if(this.fk===k)return this.fv;this.fk=k;const f=46,t=Math.tan(f*Math.PI/360);let v;
+    for(let b=2.5;b<20;b+=.2){const x=HL+b,y=4.2+b*.7,nx=HL+.6,p=Math.atan2(y,x-nx)-Math.atan(t*.93),c=Math.cos(p),n=Math.sin(p),q=(X,Y)=>{const dx=x-X,dy=Y-y;return[dx*c-dy*n,dx*n+dy*c]}; // [깊이, 화면 위쪽]
+      v={x,y,p,f};const[d]=q(nx,0),[fd,fu]=q(-HL,2.3);if((HW+1.1)/(d*t*as)<.97&&fu/(fd*t)<.73)break}
+    return this.fv=v}
   marks(dt,W,bp){
     const t=W.t,b=W.b,me=W.me!=null?this.vis.get(W.me):null,mk=this.mk;
     // 떨어질 자리
