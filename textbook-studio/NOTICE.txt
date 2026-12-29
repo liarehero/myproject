@@ -1,0 +1,2 @@
+Gyojae Sans: Pretendard 1.3.9에서 글자를 추리고 이름을 바꾼 글꼴 (SIL OFL 1.1), JSZip 3.10.1 (MIT), pdf-lib 1.17.1 (MIT), @pdf-lib/fontkit 1.1.1 (MIT), PDF.js 3.11.174 (Apache-2.0),
+HWPX 기본 틀: python-hwpx (Apache-2.0)
